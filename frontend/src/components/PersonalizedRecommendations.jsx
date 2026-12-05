@@ -353,7 +353,7 @@ export default function PersonalizedRecommendations({
       {/* Recommendations Cards Grid */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
         gap: 20
       }}>
         {filtered.map((item) => {
@@ -390,6 +390,7 @@ export default function PersonalizedRecommendations({
                 <img
                   src={item.image}
                   alt={item.title}
+                  className="live-img-motion"
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
                 <div style={{

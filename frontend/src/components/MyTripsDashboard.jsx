@@ -1,13 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plane, Luggage, AlertTriangle, FileText, Ban, RefreshCw, Receipt, Building2, Sparkles, Sliders } from 'lucide-react';
 import { api } from '../services/api';
 import { INITIAL_FLIGHTS } from '../data/mockFlights';
 import HotelManageModal from './HotelManageModal';
 
+const TRIPS_HERO_SCENES = [
+  '/assets/images/hero_flight_banner.jpg',
+  '/assets/images/destination_dubai.jpg',
+  '/assets/images/hotel_burj_al_arab.jpg',
+  '/assets/images/destination_goa.jpg'
+];
+
 export default function MyTripsDashboard({ bookings, currency, onRefreshBookings, onViewETicket, onBookFlight, onTrackRefund }) {
   const [activeTab, setActiveTab] = useState('upcoming'); // 'upcoming', 'past'
   const [cancelModalData, setCancelModalData] = useState(null);
   const [selectedHotelBookingForManage, setSelectedHotelBookingForManage] = useState(null);
+  const [heroSceneIdx, setHeroSceneIdx] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setHeroSceneIdx((prev) => (prev + 1) % TRIPS_HERO_SCENES.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, []);
 
   const convertPrice = (inrPrice) => {
     return currency === 'USD' ? Math.round(inrPrice / 85) : inrPrice;
@@ -51,19 +66,56 @@ export default function MyTripsDashboard({ bookings, currency, onRefreshBookings
       boxShadow: '0 20px 45px -10px rgba(15, 23, 42, 0.12)'
     }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14, marginBottom: 24 }}>
-        <div>
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: 14,
+        marginBottom: 24,
+        position: 'relative',
+        overflow: 'hidden',
+        borderRadius: 18,
+        padding: '22px 20px',
+        border: '1px solid rgba(0, 210, 255, 0.2)'
+      }}>
+        {TRIPS_HERO_SCENES.map((img, idx) => (
+          <div
+            key={img}
+            className="live-bg-kenburns"
+            style={{
+              backgroundImage: `url('${img}')`,
+              opacity: heroSceneIdx === idx ? 0.45 : 0,
+              zIndex: 0
+            }}
+          />
+        ))}
+        <div className="live-aurora-layer" style={{ zIndex: 0 }} />
+        <div style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'linear-gradient(90deg, rgba(9, 15, 29, 0.86) 0%, rgba(15, 23, 42, 0.76) 100%)',
+          pointerEvents: 'none',
+          zIndex: 0
+        }} />
+        <div className="live-hero-plane-track">
+          <div className="live-hero-plane">
+            <span style={{ width: 64, height: 1.5, background: 'linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85))', display: 'inline-block' }} />
+            <Plane size={18} style={{ transform: 'rotate(42deg)' }} />
+          </div>
+        </div>
+        <div style={{ position: 'relative', zIndex: 1 }}>
           <h2 style={{ fontSize: 'clamp(20px, 4vw, 28px)', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: 10 }}>
             <Luggage size={26} color="#00d2ff" />
             My Trips & Travel Dashboard
           </h2>
-          <p style={{ fontSize: 'clamp(13px, 2vw, 14px)', color: '#94a3b8', marginTop: 4 }}>
+          <p style={{ fontSize: 'clamp(13px, 2vw, 14px)', color: '#cbd5e1', marginTop: 4 }}>
             Manage your flights, hotel vouchers, train/bus transit tickets, and AI trip packages in one place.
           </p>
         </div>
 
         {/* Tab Switcher */}
-        <div style={{ display: 'flex', background: 'rgba(255, 255, 255, 0.05)', padding: 4, borderRadius: 10, flexWrap: 'wrap', gap: 4 }}>
+        <div style={{ display: 'flex', background: 'rgba(255, 255, 255, 0.08)', padding: 4, borderRadius: 10, flexWrap: 'wrap', gap: 4, position: 'relative', zIndex: 1 }}>
           <button
             onClick={() => setActiveTab('upcoming')}
             style={{

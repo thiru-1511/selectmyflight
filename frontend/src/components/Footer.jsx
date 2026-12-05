@@ -78,9 +78,9 @@ export default function Footer({ onQuickPrompt, onNavigate }) {
                 boxShadow: '0 2px 10px rgba(0, 210, 255, 0.2)'
               }}>
                 <img 
-                  src="/assets/images/selectmyflight_logo.png" 
+                  src="/assets/images/selectmyflight_header_logo.png" 
                   alt="SelectMyFlight.com" 
-                  style={{ height: 34, width: 'auto', objectFit: 'contain', display: 'block' }} 
+                  style={{ height: 32, width: 'auto', objectFit: 'contain', display: 'block' }} 
                 />
               </div>
             </div>

@@ -84,25 +84,38 @@ export default function AdminLoginPage({ onAdminLoginSuccess, onNavigateToCustom
   return (
     <div style={{
       minHeight: '100vh',
-      background: "linear-gradient(135deg, rgba(20, 28, 46, 0.88) 0%, rgba(8, 13, 26, 0.94) 60%, rgba(3, 6, 12, 0.97) 100%), url('/assets/images/admin_ops_bg.jpg')",
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-      backgroundAttachment: 'fixed',
       color: '#f8fafc',
       fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
       padding: '24px 16px',
-      position: 'relative'
+      position: 'relative',
+      overflow: 'hidden'
     }}>
+      {/* Live Moving Admin Ops Backdrop */}
+      <div
+        className="live-bg-kenburns"
+        style={{
+          backgroundImage: "url('/assets/images/admin_ops_bg.jpg')",
+          zIndex: 0
+        }}
+      />
+      <div style={{
+        position: 'absolute',
+        inset: 0,
+        background: 'linear-gradient(135deg, rgba(20, 28, 46, 0.86) 0%, rgba(8, 13, 26, 0.92) 60%, rgba(3, 6, 12, 0.96) 100%)',
+        pointerEvents: 'none',
+        zIndex: 0
+      }} />
       {/* Background Matrix/Grid Aesthetic */}
       <div style={{
         position: 'absolute',
         inset: 0,
         backgroundImage: 'radial-gradient(rgba(245, 175, 25, 0.07) 1px, transparent 0)',
         backgroundSize: '28px 28px',
-        pointerEvents: 'none'
+        pointerEvents: 'none',
+        zIndex: 0
       }} />
 
       {/* Top Banner Warning */}
@@ -160,8 +173,8 @@ export default function AdminLoginPage({ onAdminLoginSuccess, onNavigateToCustom
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
           <div style={{
             background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
-            padding: '12px 24px',
-            borderRadius: 16,
+            padding: '10px 18px',
+            borderRadius: 14,
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -171,9 +184,9 @@ export default function AdminLoginPage({ onAdminLoginSuccess, onNavigateToCustom
             transition: 'transform 0.2s ease'
           }}>
             <img 
-              src="/assets/images/selectmyflight_logo.png" 
+              src="/assets/images/selectmyflight_header_logo.png" 
               alt="SelectMyFlight.com" 
-              style={{ height: 56, width: 'auto', objectFit: 'contain', display: 'block' }}
+              style={{ height: 44, width: 'auto', objectFit: 'contain', display: 'block' }}
             />
           </div>
 

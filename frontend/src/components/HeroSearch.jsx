@@ -1,20 +1,31 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plane, Calendar, Users, ArrowRightLeft, Search, Sparkles, ShieldCheck, Clock, RefreshCw } from 'lucide-react';
 import { AIRPORTS } from '../data/mockFlights';
 import { useLanguage } from '../context/LanguageContext';
 
+const HERO_SCENES = [
+  { label: 'Sky Flight', code: 'DXB', origin: 'DEL', fare: '₹14,890', tag: 'LIVE CORRIDOR', image: '/assets/images/hero_flight_banner.jpg' },
+  { label: 'Goa Palms', code: 'GOI', origin: 'BOM', fare: '₹3,950', tag: 'BEACH ESCAPE', image: '/assets/images/destination_goa.jpg' },
+  { label: 'Dubai Skyline', code: 'DXB', origin: 'DEL', fare: '₹14,890', tag: 'TRENDING #1', image: '/assets/images/destination_dubai.jpg' },
+  { label: 'Manhattan', code: 'JFK', origin: 'DEL', fare: '₹48,200', tag: 'LONG HAUL', image: '/assets/images/destination_newyork.jpg' },
+  { label: 'London Thames', code: 'LHR', origin: 'DEL', fare: '₹41,500', tag: 'DIRECT A350', image: '/assets/images/destination_london.jpg' }
+];
+
 export default function HeroSearch({ searchParams, setSearchParams, onSearch, onQuickPrompt, loading = false, currentUser }) {
   const { t } = useLanguage();
   const [tripType, setTripType] = useState('one-way'); // 'one-way', 'round-trip', 'multi-city'
-  const [heroBg, setHeroBg] = useState('/assets/images/hero_flight_banner.jpg');
+  const [heroBg, setHeroBg] = useState(HERO_SCENES[0].image);
 
-  const SCENES = [
-    { label: '✈️ Sky Flight', image: '/assets/images/hero_flight_banner.jpg' },
-    { label: '🏖️ Goa Palms', image: '/assets/images/destination_goa.jpg' },
-    { label: '🌇 Dubai Skyline', image: '/assets/images/destination_dubai.jpg' },
-    { label: '🌃 Manhattan', image: '/assets/images/destination_newyork.jpg' },
-    { label: '🎡 London Thames', image: '/assets/images/destination_london.jpg' }
-  ];
+  // Auto-cycle hero destination backgrounds every 4.5s for a live cinema crossfade
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setHeroBg((prev) => {
+        const idx = HERO_SCENES.findIndex((s) => s.image === prev);
+        return HERO_SCENES[(idx + 1) % HERO_SCENES.length].image;
+      });
+    }, 4500);
+    return () => clearInterval(timer);
+  }, []);
 
   const handleSwap = () => {
     setSearchParams(prev => ({
@@ -33,38 +44,123 @@ export default function HeroSearch({ searchParams, setSearchParams, onSearch, on
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '36px 16px 80px 16px',
-        backgroundImage: `linear-gradient(to bottom, var(--hero-overlay-top, rgba(9, 15, 29, 0.45)), var(--hero-overlay-bottom, rgba(9, 15, 29, 0.95))), url('${heroBg}')`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        transition: 'background-image 0.6s ease-in-out'
+        padding: 'clamp(18px, 4vw, 36px) clamp(10px, 3vw, 16px) clamp(40px, 6vw, 80px) clamp(10px, 3vw, 16px)',
+        overflow: 'hidden'
       }}>
-        <div style={{ maxWidth: 1200, width: '100%', margin: '0 auto', textAlign: 'center' }}>
-          {/* Interactive Scene Switcher Dock (Swipeable on Mobile) */}
-          <div className="scroll-touch-x" style={{ display: 'inline-flex', alignItems: 'center', maxWidth: '100%', background: 'rgba(0, 0, 0, 0.6)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255, 255, 255, 0.15)', padding: '5px 10px', borderRadius: 25, marginBottom: 14 }}>
-            <span style={{ fontSize: 10, fontWeight: 800, color: '#00d2ff', textTransform: 'uppercase', marginRight: 4, whiteSpace: 'nowrap' }}>Scene:</span>
-            {SCENES.map((sc) => (
-              <button
-                key={sc.label}
-                type="button"
-                onClick={() => setHeroBg(sc.image)}
-                style={{
-                  background: heroBg === sc.image ? 'linear-gradient(135deg, #00d2ff, #3a7bd5)' : 'rgba(255, 255, 255, 0.08)',
-                  color: heroBg === sc.image ? '#fff' : '#cbd5e1',
-                  border: heroBg === sc.image ? '1px solid #00d2ff' : '1px solid rgba(255, 255, 255, 0.1)',
-                  padding: '3px 9px',
-                  borderRadius: 16,
-                  fontSize: 11,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                  transition: 'all 0.2s'
-                }}
-              >
-                {sc.label}
-              </button>
-            ))}
+        {/* Multi-Layer Crossfading Live Ken Burns Backdrops */}
+        {HERO_SCENES.map((sc) => {
+          const isActive = heroBg === sc.image;
+          return (
+            <div
+              key={sc.image}
+              className="live-bg-kenburns"
+              style={{
+                backgroundImage: `url('${sc.image}')`,
+                opacity: isActive ? 1 : 0,
+                zIndex: 0
+              }}
+            />
+          );
+        })}
+        {/* Aurora Ambient Light Sweep */}
+        <div className="live-aurora-layer" style={{ zIndex: 0 }} />
+        {/* Gradient Scrim */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'linear-gradient(to bottom, var(--hero-overlay-top, rgba(9, 15, 29, 0.35)), var(--hero-overlay-bottom, rgba(9, 15, 29, 0.92)))',
+            pointerEvents: 'none',
+            zIndex: 0
+          }}
+        />
+        {/* Live Animated Sky Flight Corridors Overlay */}
+        <svg
+          viewBox="0 0 1200 320"
+          preserveAspectRatio="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: 260,
+            pointerEvents: 'none',
+            zIndex: 1,
+            opacity: 0.72
+          }}
+        >
+          <defs>
+            <linearGradient id="heroArcCyan" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#00d2ff" stopOpacity="0" />
+              <stop offset="50%" stopColor="#38bdf8" stopOpacity="0.85" />
+              <stop offset="100%" stopColor="#f5af19" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path id="heroFlightArc1" d="M -40 190 Q 420 20 1240 140" fill="none" stroke="url(#heroArcCyan)" strokeWidth="1.8" strokeDasharray="7,7" className="live-route-arc" />
+          <path id="heroFlightArc2" d="M -40 90 Q 620 210 1240 45" fill="none" stroke="url(#heroArcCyan)" strokeWidth="1.4" strokeDasharray="5,8" className="live-route-arc" />
+          <circle cx="290" cy="108" r="4" fill="#38bdf8" />
+          <circle cx="290" cy="108" r="10" fill="none" stroke="#38bdf8" strokeWidth="1.2" className="live-radar-ring" />
+          <circle cx="880" cy="102" r="4" fill="#f5af19" />
+          <circle cx="880" cy="102" r="10" fill="none" stroke="#f5af19" strokeWidth="1.2" className="live-radar-ring" />
+          <polygon points="-7,-5 10,0 -7,5 -3,0" fill="#ffffff">
+            <animateMotion dur="9s" repeatCount="indefinite" rotate="auto">
+              <mpath href="#heroFlightArc1" />
+            </animateMotion>
+          </polygon>
+          <polygon points="-6,-4 8,0 -6,4 -2,0" fill="#f5af19">
+            <animateMotion dur="12s" repeatCount="indefinite" rotate="auto">
+              <mpath href="#heroFlightArc2" />
+            </animateMotion>
+          </polygon>
+        </svg>
+        {/* Live Gliding Aircraft Across Hero Sky */}
+        <div className="live-hero-plane-track">
+          <div className="live-hero-plane">
+            <span style={{ width: 80, height: 2, background: 'linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85))', display: 'inline-block' }} />
+            <Plane size={20} style={{ transform: 'rotate(42deg)' }} />
+          </div>
+        </div>
+        <div style={{ maxWidth: 1200, width: '100%', margin: '0 auto', textAlign: 'center', position: 'relative', zIndex: 2 }}>
+          {/* Interactive Scene Switcher Dock with Live Mini Thumbnails */}
+          <div className="scroll-touch-x" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%', background: 'rgba(6, 12, 26, 0.72)', backdropFilter: 'blur(14px)', border: '1px solid rgba(56, 189, 248, 0.3)', padding: '6px 10px', borderRadius: 30, marginBottom: 14, boxShadow: '0 8px 25px rgba(0,0,0,0.45)' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, fontWeight: 800, color: '#00e676', textTransform: 'uppercase', marginRight: 2, whiteSpace: 'nowrap' }}>
+              <span className="live-dot" style={{ width: 6, height: 6 }} /> LIVE VIEW:
+            </span>
+            {HERO_SCENES.map((sc) => {
+              const isActive = heroBg === sc.image;
+              return (
+                <button
+                  key={sc.label}
+                  type="button"
+                  onClick={() => setHeroBg(sc.image)}
+                  style={{
+                    background: isActive ? 'linear-gradient(135deg, #00d2ff, #2563eb)' : 'rgba(255, 255, 255, 0.08)',
+                    color: '#fff',
+                    border: isActive ? '1px solid #38bdf8' : '1px solid rgba(255, 255, 255, 0.14)',
+                    padding: '3px 10px 3px 4px',
+                    borderRadius: 20,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    boxShadow: isActive ? '0 0 14px rgba(0, 210, 255, 0.45)' : 'none',
+                    transition: 'all 0.25s ease'
+                  }}
+                >
+                  <img
+                    src={sc.image}
+                    alt={sc.label}
+                    className="live-img-motion"
+                    style={{ width: 20, height: 20, borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.4)' }}
+                  />
+                  <span>{sc.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Home Page Prominent Traveler Greeting Badge */}
@@ -145,12 +241,11 @@ export default function HeroSearch({ searchParams, setSearchParams, onSearch, on
           </p>
 
           {/* Search Card Container */}
-          <div className="glass-card" style={{
+          <div className="glass-card live-glow-frame" style={{
             maxWidth: 1100,
             margin: '0 auto',
-            padding: '20px',
-            textAlign: 'left',
-            boxShadow: '0 25px 60px rgba(0, 0, 0, 0.6), 0 0 30px rgba(0, 210, 255, 0.15)'
+            padding: 'clamp(12px, 3vw, 20px)',
+            textAlign: 'left'
           }}>
             {/* Trip Type Tabs & Cabin Class Selector */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
@@ -222,10 +317,10 @@ export default function HeroSearch({ searchParams, setSearchParams, onSearch, on
                 alignItems: 'flex-end',
                 gap: 8,
                 gridColumn: 'span 2',
-                minWidth: 280
+                minWidth: 0
               }}>
                 {/* Origin */}
-                <div style={{ flex: 1, minWidth: 120 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
                   <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: 0.5 }}>
                     {t('search.from', 'From (Origin)')}
                   </label>
@@ -268,6 +363,7 @@ export default function HeroSearch({ searchParams, setSearchParams, onSearch, on
                 <button
                   type="button"
                   onClick={handleSwap}
+                  className="hero-swap-btn"
                   title="Swap Origin & Destination"
                   style={{
                     background: 'rgba(2, 132, 199, 0.12)',
@@ -290,7 +386,7 @@ export default function HeroSearch({ searchParams, setSearchParams, onSearch, on
                 </button>
 
                 {/* Destination */}
-                <div style={{ flex: 1, minWidth: 120 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
                   <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: 0.5 }}>
                     {t('search.to', 'To (Destination)')}
                   </label>
@@ -518,6 +614,82 @@ export default function HeroSearch({ searchParams, setSearchParams, onSearch, on
                 </button>
               </div>
             </div>
+          </div>
+
+          {/* Live Moving Destination Showcase Strip */}
+          <div className="hero-dest-strip" style={{
+            maxWidth: 1100,
+            margin: '22px auto 0 auto',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))',
+            gap: 12
+          }}>
+            {HERO_SCENES.map((sc) => {
+              const isSelected = heroBg === sc.image;
+              return (
+                <div
+                  key={sc.label}
+                  onClick={() => {
+                    setHeroBg(sc.image);
+                    onQuickPrompt(sc.origin, sc.code);
+                  }}
+                  className="live-shimmer-card"
+                  style={{
+                    position: 'relative',
+                    height: 112,
+                    borderRadius: 16,
+                    overflow: 'hidden',
+                    cursor: 'pointer',
+                    border: isSelected ? '2px solid #38bdf8' : '1px solid rgba(255, 255, 255, 0.22)',
+                    boxShadow: isSelected ? '0 10px 28px rgba(0, 210, 255, 0.35)' : '0 8px 20px rgba(0, 0, 0, 0.4)',
+                    textAlign: 'left',
+                    transition: 'transform 0.25s ease, border-color 0.25s ease'
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-4px) scale(1.02)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0) scale(1)'; }}
+                >
+                  <img
+                    src={sc.image}
+                    alt={sc.label}
+                    className="live-img-motion"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+                  <div style={{
+                    position: 'absolute',
+                    inset: 0,
+                    background: 'linear-gradient(to top, rgba(5, 11, 24, 0.92) 8%, rgba(5, 11, 24, 0.2) 65%, transparent 100%)'
+                  }} />
+                  <span style={{
+                    position: 'absolute',
+                    top: 8,
+                    left: 8,
+                    background: 'rgba(6, 12, 26, 0.78)',
+                    border: '1px solid rgba(56, 189, 248, 0.45)',
+                    color: '#38bdf8',
+                    fontSize: 9,
+                    fontWeight: 800,
+                    padding: '2px 7px',
+                    borderRadius: 10,
+                    letterSpacing: 0.4
+                  }}>
+                    {sc.tag}
+                  </span>
+                  <div style={{ position: 'absolute', bottom: 8, left: 10, right: 10, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 6 }}>
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 800, color: '#ffffff', textShadow: '0 1px 6px rgba(0,0,0,0.9)' }}>
+                        {sc.label}
+                      </div>
+                      <div style={{ fontSize: 10, color: '#cbd5e1', fontWeight: 600 }}>
+                        {sc.origin} ➔ {sc.code}
+                      </div>
+                    </div>
+                    <div style={{ fontSize: 12, fontWeight: 900, color: '#00e676', textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}>
+                      {sc.fare}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

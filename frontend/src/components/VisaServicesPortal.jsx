@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   FileCheck2, 
   Clock, 
@@ -25,10 +25,25 @@ import {
 } from 'lucide-react';
 import { VISA_TYPES, INITIAL_VISA_APPLICATIONS } from '../data/mockVisa';
 
+const VISA_HERO_SCENES = [
+  '/assets/images/destination_dubai.jpg',
+  '/assets/images/destination_singapore.jpg',
+  '/assets/images/destination_paris.jpg',
+  '/assets/images/destination_london.jpg'
+];
+
 export default function VisaServicesPortal({ currency = 'INR', _onClose, onNavigateToFlights }) {
   const [activeTab, setActiveTab] = useState('browse'); // 'browse', 'track', 'apply'
   const [selectedCountry, setSelectedCountry] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [heroSceneIdx, setHeroSceneIdx] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setHeroSceneIdx((prev) => (prev + 1) % VISA_HERO_SCENES.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, []);
   
   // Applications State
   const [applications, setApplications] = useState(() => {
@@ -165,18 +180,44 @@ export default function VisaServicesPortal({ currency = 'INR', _onClose, onNavig
         marginBottom: 24,
         boxShadow: '0 20px 40px rgba(0, 0, 0, 0.5)'
       }}>
+        {VISA_HERO_SCENES.map((img, idx) => (
+          <div
+            key={img}
+            className="live-bg-kenburns"
+            style={{
+              backgroundImage: `url('${img}')`,
+              opacity: heroSceneIdx === idx ? 0.45 : 0,
+              zIndex: 0
+            }}
+          />
+        ))}
+        <div className="live-aurora-layer" style={{ zIndex: 0 }} />
         <div style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'linear-gradient(135deg, rgba(9, 15, 29, 0.80), rgba(15, 23, 42, 0.84))',
+          pointerEvents: 'none',
+          zIndex: 0
+        }} />
+        <div className="live-hero-plane-track">
+          <div className="live-hero-plane">
+            <span style={{ width: 64, height: 1.5, background: 'linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85))', display: 'inline-block' }} />
+            <Plane size={18} style={{ transform: 'rotate(42deg)' }} />
+          </div>
+        </div>
+        <div className="live-orb" style={{
           position: 'absolute',
           top: -40,
           right: -40,
           width: 260,
           height: 260,
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(0, 210, 255, 0.15) 0%, transparent 70%)',
-          pointerEvents: 'none'
+          background: 'radial-gradient(circle, rgba(0, 210, 255, 0.2) 0%, transparent 70%)',
+          pointerEvents: 'none',
+          zIndex: 0
         }} />
 
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, position: 'relative', zIndex: 1 }}>
           <div style={{ maxWidth: 740 }}>
             <div style={{
               display: 'inline-flex',
@@ -324,7 +365,7 @@ export default function VisaServicesPortal({ currency = 'INR', _onClose, onNavig
           {/* Visa Cards Grid */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
             gap: 20
           }}>
             {filteredVisas.map(visa => (

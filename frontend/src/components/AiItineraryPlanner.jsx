@@ -167,13 +167,24 @@ export default function AiItineraryPlanner({
         overflow: 'hidden',
         margin: '12px 0 28px 0',
         padding: 'clamp(24px, 4vw, 40px) clamp(16px, 3vw, 32px)',
-        background: "linear-gradient(135deg, rgba(30, 10, 60, 0.85) 0%, rgba(9, 15, 29, 0.92) 100%), url('/assets/images/ai_tripcraft_hero.jpg')",
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
         border: '1px solid rgba(192, 132, 252, 0.35)',
         boxShadow: '0 20px 60px rgba(0, 0, 0, 0.6)'
       }}>
-        <div style={{ maxWidth: 780 }}>
+        <div
+          className="live-bg-kenburns"
+          style={{
+            backgroundImage: "url('/assets/images/ai_tripcraft_hero.jpg')",
+            zIndex: 0
+          }}
+        />
+        <div style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'linear-gradient(135deg, rgba(30, 10, 60, 0.85) 0%, rgba(9, 15, 29, 0.92) 100%)',
+          pointerEvents: 'none',
+          zIndex: 0
+        }} />
+        <div style={{ maxWidth: 780, position: 'relative', zIndex: 1 }}>
           <div style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -199,7 +210,7 @@ export default function AiItineraryPlanner({
         </div>
 
         {/* Generator Controls Card */}
-        <div className="glass-card" style={{ marginTop: 20, padding: 'clamp(14px, 2vw, 24px)' }}>
+        <div className="glass-card" style={{ marginTop: 20, padding: 'clamp(14px, 2vw, 24px)', position: 'relative', zIndex: 1 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, alignItems: 'end' }}>
             {/* Destination */}
             <div>

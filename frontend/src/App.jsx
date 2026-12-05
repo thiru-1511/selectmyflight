@@ -821,7 +821,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main style={{ flex: 1 }}>
+      <main key={activeTab} className="live-page-enter" style={{ flex: 1 }}>
         {/* TAB 1: Search & Flights View */}
         {activeTab === 'search' && (
           <>
@@ -902,7 +902,7 @@ export default function App() {
 
         {/* TAB: Curated Holiday Packages Portal */}
         {activeTab === 'packages' && (
-          <div style={{ maxWidth: 1400, margin: '24px auto 60px auto', padding: '0 24px' }}>
+          <div style={{ maxWidth: 1400, margin: 'clamp(10px, 2vw, 24px) auto 60px auto', padding: '0 clamp(8px, 2.5vw, 24px)' }}>
             <HolidayPackagesPortal
               currency={currency}
               onClose={() => navigateTo('search')}
@@ -917,7 +917,7 @@ export default function App() {
 
         {/* TAB: Official Visa & Immigration Services Portal */}
         {activeTab === 'visa' && (
-          <div style={{ maxWidth: 1400, margin: '24px auto 60px auto', padding: '0 24px' }}>
+          <div style={{ maxWidth: 1400, margin: 'clamp(10px, 2vw, 24px) auto 60px auto', padding: '0 clamp(8px, 2.5vw, 24px)' }}>
             <VisaServicesPortal
               currency={currency}
               onClose={() => navigateTo('search')}
@@ -928,7 +928,7 @@ export default function App() {
 
         {/* TAB: Hotel Booking Portal */}
         {activeTab === 'hotels' && (
-          <div style={{ maxWidth: 1400, margin: '24px auto 60px auto', padding: '0 24px' }}>
+          <div style={{ maxWidth: 1400, margin: 'clamp(10px, 2vw, 24px) auto 60px auto', padding: '0 clamp(8px, 2.5vw, 24px)' }}>
             <HotelBookingPortal
               currency={currency}
               onClose={() => navigateTo('search')}
@@ -939,7 +939,7 @@ export default function App() {
 
         {/* TAB: AI Itinerary Planner (SkyGenie TripCraft) */}
         {activeTab === 'itinerary' && (
-          <div style={{ maxWidth: 1400, margin: '24px auto 60px auto', padding: '0 24px' }}>
+          <div style={{ maxWidth: 1400, margin: 'clamp(10px, 2vw, 24px) auto 60px auto', padding: '0 clamp(8px, 2.5vw, 24px)' }}>
             <AiItineraryPlanner
               currency={currency}
               onNavigateToHotels={() => navigateTo('hotels')}
@@ -990,17 +990,30 @@ export default function App() {
         {activeTab === 'ai' && (
           <div style={{
             maxWidth: 960,
-            margin: '24px auto 80px auto',
-            padding: '36px 28px 48px 28px',
+            margin: 'clamp(12px, 2vw, 24px) auto 80px auto',
+            padding: 'clamp(18px, 4vw, 36px) clamp(12px, 3vw, 28px) clamp(24px, 4vw, 48px) clamp(12px, 3vw, 28px)',
             borderRadius: 24,
-            background: "linear-gradient(135deg, rgba(9, 15, 29, 0.88), rgba(15, 23, 42, 0.94)), url('/assets/images/ai_tripcraft_hero.jpg')",
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            backgroundAttachment: 'fixed',
+            position: 'relative',
+            overflow: 'hidden',
             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)',
             border: '1px solid rgba(192, 132, 252, 0.3)'
           }}>
-            <div style={{ textAlign: 'center', marginBottom: 28 }}>
+            <div
+              className="live-bg-kenburns"
+              style={{
+                backgroundImage: "url('/assets/images/ai_tripcraft_hero.jpg')",
+                zIndex: 0
+              }}
+            />
+            <div className="live-aurora-layer" style={{ zIndex: 0 }} />
+            <div style={{
+              position: 'absolute',
+              inset: 0,
+              background: 'linear-gradient(135deg, rgba(9, 15, 29, 0.82), rgba(15, 23, 42, 0.88))',
+              pointerEvents: 'none',
+              zIndex: 0
+            }} />
+            <div style={{ textAlign: 'center', marginBottom: 28, position: 'relative', zIndex: 1 }}>
               <h2 style={{ fontSize: 32, fontWeight: 800, color: '#fff' }}>
                 🤖 SkyGenie AI Travel Concierge
               </h2>
@@ -1008,7 +1021,7 @@ export default function App() {
                 Ask our neural engine for budget trips under ₹15,000, shortest flight durations, or Dubai getaways.
               </p>
             </div>
-            <div style={{ height: 640, position: 'relative' }}>
+            <div style={{ height: 640, position: 'relative', zIndex: 1 }}>
               <AiChatbot
                 isOpen={true}
                 onClose={() => setActiveTab('search')}

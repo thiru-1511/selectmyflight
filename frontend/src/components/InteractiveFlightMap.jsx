@@ -160,16 +160,46 @@ export default function InteractiveFlightMap({ onSelectRoute, onNavigateToStatus
       </div>
 
       <div className="glass-card" style={{ padding: '24px', position: 'relative', overflow: 'hidden' }}>
+        {/* Live Moving Flight Map Backdrop */}
+        <div
+          className="live-bg-kenburns"
+          style={{
+            backgroundImage: "url('/assets/images/flight_map_bg.jpg')",
+            opacity: 0.24,
+            zIndex: 0
+          }}
+        />
         {/* SVG World Map Canvas */}
-        <div style={{ width: '100%', overflowX: 'auto' }}>
-          <svg viewBox="0 0 950 400" style={{ width: '100%', minWidth: 700, height: 'auto', background: 'rgba(6, 10, 20, 0.85)', borderRadius: 12 }}>
+        <div style={{ width: '100%', overflowX: 'auto', position: 'relative', zIndex: 1 }}>
+          <svg viewBox="0 0 950 400" style={{ width: '100%', minWidth: 0, height: 'auto', background: 'rgba(6, 10, 20, 0.82)', borderRadius: 12, display: 'block' }}>
             <defs>
               {/* Gradients */}
               <linearGradient id="routeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#00d2ff" stopOpacity="0.8" />
-                <stop offset="100%" stopColor="#f5af19" stopOpacity="0.8" />
+                <stop offset="0%" stopColor="#00d2ff" stopOpacity="0.9" />
+                <stop offset="100%" stopColor="#f5af19" stopOpacity="0.9" />
+              </linearGradient>
+              <linearGradient id="radarSweepGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#00e676" stopOpacity="0" />
+                <stop offset="100%" stopColor="#00d2ff" stopOpacity="0.28" />
               </linearGradient>
             </defs>
+
+            {/* 360° Live Sweeping Radar Scanner */}
+            <g className="live-radar-sweep" style={{ transformOrigin: '475px 200px' }}>
+              <path
+                d="M 475 200 L 475 -120 A 320 320 0 0 1 760 40 Z"
+                fill="url(#radarSweepGrad)"
+                opacity="0.65"
+              />
+              <line x1="475" y1="200" x2="760" y2="40" stroke="#00d2ff" strokeWidth="1.5" opacity="0.5" />
+            </g>
+
+            {/* Concentric Radar Rings */}
+            <g fill="none" stroke="rgba(0, 210, 255, 0.14)" strokeWidth="1" strokeDasharray="4,6">
+              <circle cx="475" cy="200" r="95" />
+              <circle cx="475" cy="200" r="185" />
+              <circle cx="475" cy="200" r="285" />
+            </g>
 
             {/* Simulated Continental Grid Background */}
             <g opacity="0.15" stroke="#3a7bd5" strokeWidth="0.5">
@@ -181,7 +211,7 @@ export default function InteractiveFlightMap({ onSelectRoute, onNavigateToStatus
               ))}
             </g>
 
-            {/* Flight Arcs */}
+            {/* Flight Arcs & Live Animated Aircraft */}
             {ROUTES.map((route, i) => (
               <g key={i}>
                 <path
@@ -189,9 +219,22 @@ export default function InteractiveFlightMap({ onSelectRoute, onNavigateToStatus
                   fill="none"
                   stroke="url(#routeGrad)"
                   strokeWidth="2"
-                  strokeDasharray="4, 4"
-                  opacity="0.8"
+                  strokeDasharray="6, 6"
+                  className="live-route-arc"
+                  opacity="0.85"
                 />
+                <polygon
+                  points="-6,-4 8,0 -6,4 -3,0"
+                  fill="#00d2ff"
+                  opacity="0.95"
+                >
+                  <animateMotion
+                    dur={`${5.5 + (i % 3) * 1.4}s`}
+                    repeatCount="indefinite"
+                    rotate="auto"
+                    path={route.d}
+                  />
+                </polygon>
               </g>
             ))}
 
@@ -207,9 +250,18 @@ export default function InteractiveFlightMap({ onSelectRoute, onNavigateToStatus
                   <circle
                     cx={city.x}
                     cy={city.y}
+                    r={isSelected ? 14 : 9}
+                    fill="none"
+                    stroke={isSelected ? '#00d2ff' : '#f5af19'}
+                    strokeWidth="1.2"
+                    className="live-radar-ring"
+                  />
+                  <circle
+                    cx={city.x}
+                    cy={city.y}
                     r={isSelected ? 10 : 6}
                     fill={isSelected ? '#00d2ff' : '#f5af19'}
-                    opacity={isSelected ? '1' : '0.8'}
+                    opacity={isSelected ? '1' : '0.85'}
                   />
                   {isSelected && (
                     <circle
@@ -239,6 +291,8 @@ export default function InteractiveFlightMap({ onSelectRoute, onNavigateToStatus
 
         {/* Selected Hub Card Overlay */}
         <div style={{
+          position: 'relative',
+          zIndex: 1,
           marginTop: 20,
           background: 'var(--card-subtle-bg, rgba(255, 255, 255, 0.04))',
           border: '1px solid var(--card-border, rgba(255, 255, 255, 0.1))',
@@ -306,7 +360,7 @@ export default function InteractiveFlightMap({ onSelectRoute, onNavigateToStatus
                 <span className="live-dot" style={{ width: 6, height: 6 }} />
                 Real Commercial Flights Airborne for {selectedCity.name} ({selectedCity.code}):
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))', gap: 10 }}>
                 {selectedCity.activeLiveFlights.map((f) => (
                   <div
                     key={f.flightNumber}

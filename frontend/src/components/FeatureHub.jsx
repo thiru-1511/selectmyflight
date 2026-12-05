@@ -136,7 +136,7 @@ export default function FeatureHub({ onSelectFeature, activeFeatureId }) {
       {/* Feature Cards Grid */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))',
         gap: 14
       }}>
         {filteredFeatures.map((feat) => {
@@ -178,15 +178,10 @@ export default function FeatureHub({ onSelectFeature, activeFeatureId }) {
               {/* Background flight image overlay (hidden in light mode via CSS) */}
               {feat.bgImage && (
                 <div 
-                  className="feature-card-dark-bg"
+                  className="feature-card-dark-bg live-bg-kenburns"
                   style={{
-                    position: 'absolute',
-                    inset: 0,
                     backgroundImage: `linear-gradient(180deg, rgba(13, 22, 43, 0.72) 0%, rgba(9, 15, 29, 0.94) 100%), url('${feat.bgImage}')`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
                     opacity: isActive ? 0.95 : 0.82,
-                    transition: 'opacity 0.3s ease',
                     zIndex: 0
                   }} 
                 />

@@ -427,13 +427,28 @@ export default function AdminDashboard({ currentUser, onExitToPortal, onLogout }
   return (
     <div style={{
       minHeight: '100vh',
-      background: "linear-gradient(135deg, rgba(6, 10, 20, 0.92) 0%, rgba(10, 16, 32, 0.96) 100%), url('/assets/images/admin_ops_bg.jpg')",
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-      backgroundAttachment: 'fixed',
+      position: 'relative',
+      overflowX: 'hidden',
       color: '#f8fafc',
       paddingBottom: 60
     }}>
+      {/* Live Moving Admin Ops Backdrop */}
+      <div
+        className="live-bg-kenburns"
+        style={{
+          position: 'fixed',
+          inset: '-4%',
+          backgroundImage: "url('/assets/images/admin_ops_bg.jpg')",
+          zIndex: 0
+        }}
+      />
+      <div style={{
+        position: 'fixed',
+        inset: 0,
+        background: 'linear-gradient(135deg, rgba(6, 10, 20, 0.90) 0%, rgba(10, 16, 32, 0.94) 100%)',
+        pointerEvents: 'none',
+        zIndex: 0
+      }} />
       {/* Top Operations Header */}
       <header style={{
         background: 'rgba(13, 22, 43, 0.95)',
@@ -631,7 +646,7 @@ export default function AdminDashboard({ currentUser, onExitToPortal, onLogout }
       )}
 
       {/* Main Container */}
-      <main style={{ maxWidth: 1400, margin: '28px auto 0 auto', padding: '0 24px' }}>
+      <main style={{ maxWidth: 1400, margin: '28px auto 0 auto', padding: '0 24px', position: 'relative', zIndex: 1 }}>
         {/* KPI Summary Cards */}
         <div style={{
           display: 'grid',
@@ -1251,7 +1266,7 @@ export default function AdminDashboard({ currentUser, onExitToPortal, onLogout }
 
         {/* TAB 3: DAILY CRM INSIGHTS */}
         {activeTab === 'analytics' && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 20 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 20 }}>
             <div className="glass-card" style={{ padding: '24px', borderRadius: 14 }}>
               <h4 style={{ fontSize: 16, fontWeight: 800, color: '#fff', marginBottom: 14 }}>
                 🏆 Top Customer Lifetime Value (CLV)

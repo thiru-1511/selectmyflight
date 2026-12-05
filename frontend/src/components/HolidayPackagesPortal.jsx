@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Palmtree, 
   Calendar, 
@@ -28,8 +28,23 @@ import {
 import confetti from 'canvas-confetti';
 import { HOLIDAY_PACKAGES } from '../data/mockPackages';
 
+const HOLIDAY_HERO_SCENES = [
+  '/assets/images/destination_dubai.jpg',
+  '/assets/images/destination_goa.jpg',
+  '/assets/images/destination_singapore.jpg',
+  '/assets/images/destination_paris.jpg'
+];
+
 export default function HolidayPackagesPortal({ currency = 'INR', _onClose, onPackageBooked, onNavigateToMyTrips }) {
   const [viewMode, setViewMode] = useState('curated'); // 'curated' | 'ai-planner'
+  const [heroSceneIdx, setHeroSceneIdx] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setHeroSceneIdx((prev) => (prev + 1) % HOLIDAY_HERO_SCENES.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, []);
   const [selectedDestination, setSelectedDestination] = useState('All');
   const [activePackageModal, setActivePackageModal] = useState(null);
   const [isCustomQuoteOpen, setIsCustomQuoteOpen] = useState(false);
@@ -249,18 +264,45 @@ export default function HolidayPackagesPortal({ currency = 'INR', _onClose, onPa
         marginBottom: 24,
         boxShadow: '0 20px 40px rgba(0, 0, 0, 0.5)'
       }}>
+        {/* Live Crossfading Moving Holiday Destination Backdrops */}
+        {HOLIDAY_HERO_SCENES.map((img, idx) => (
+          <div
+            key={img}
+            className="live-bg-kenburns"
+            style={{
+              backgroundImage: `url('${img}')`,
+              opacity: heroSceneIdx === idx ? 0.52 : 0,
+              zIndex: 0
+            }}
+          />
+        ))}
+        <div className="live-aurora-layer" style={{ zIndex: 0 }} />
         <div style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'linear-gradient(135deg, rgba(9, 15, 29, 0.82), rgba(15, 23, 42, 0.72))',
+          pointerEvents: 'none',
+          zIndex: 0
+        }} />
+        <div className="live-hero-plane-track">
+          <div className="live-hero-plane">
+            <span style={{ width: 64, height: 1.5, background: 'linear-gradient(90deg, transparent, rgba(245, 175, 25, 0.85))', display: 'inline-block' }} />
+            <Plane size={18} style={{ transform: 'rotate(42deg)' }} />
+          </div>
+        </div>
+        <div className="live-orb" style={{
           position: 'absolute',
           top: -30,
           right: -30,
           width: 240,
           height: 240,
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(245, 175, 25, 0.15) 0%, transparent 70%)',
-          pointerEvents: 'none'
+          background: 'radial-gradient(circle, rgba(245, 175, 25, 0.2) 0%, transparent 70%)',
+          pointerEvents: 'none',
+          zIndex: 0
         }} />
 
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, position: 'relative', zIndex: 1 }}>
           <div style={{ maxWidth: 740 }}>
             <div style={{
               display: 'inline-flex',
@@ -319,7 +361,9 @@ export default function HolidayPackagesPortal({ currency = 'INR', _onClose, onPa
           marginTop: 22,
           borderTop: '1px solid rgba(255, 255, 255, 0.1)',
           paddingTop: 18,
-          flexWrap: 'wrap'
+          flexWrap: 'wrap',
+          position: 'relative',
+          zIndex: 1
         }}>
           <button
             type="button"
@@ -426,8 +470,8 @@ export default function HolidayPackagesPortal({ currency = 'INR', _onClose, onPa
           {/* Holiday Package Cards Grid */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))',
-            gap: 24
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
+            gap: 20
           }}>
             {filteredPackages.map(pkg => (
               <div
@@ -456,6 +500,7 @@ export default function HolidayPackagesPortal({ currency = 'INR', _onClose, onPa
                   <img
                     src={pkg.heroImage}
                     alt={pkg.title}
+                    className="live-img-motion"
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
                   <div style={{
@@ -1330,7 +1375,7 @@ export default function HolidayPackagesPortal({ currency = 'INR', _onClose, onPa
             </button>
 
             <div style={{ height: 200, borderRadius: 14, overflow: 'hidden', marginBottom: 18, position: 'relative' }}>
-              <img src={activePackageModal.heroImage} alt={activePackageModal.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <img src={activePackageModal.heroImage} alt={activePackageModal.title} className="live-img-motion" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(15, 23, 42, 0.85) 0%, transparent 60%)' }} />
               <span style={{ position: 'absolute', bottom: 12, left: 14, color: '#f5af19', fontWeight: 800, fontSize: 13, textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
                 {activePackageModal.duration}

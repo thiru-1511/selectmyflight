@@ -109,7 +109,7 @@ export default function Navbar({
   const isSecondaryActive = Boolean(activeSecondaryItem);
 
   return (
-    <header style={{
+    <header className="navbar-header" style={{
       position: 'sticky',
       top: 0,
       zIndex: 100,
@@ -137,24 +137,19 @@ export default function Navbar({
             <div className="navbar-logo-container" style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 7,
-              borderRadius: 8,
+              background: '#ffffff',
+              padding: '4px 10px',
+              borderRadius: 10,
+              border: '1px solid rgba(2, 132, 199, 0.25)',
+              boxShadow: '0 2px 10px rgba(0, 0, 0, 0.16)',
               flexShrink: 0
             }}>
               <img 
-                src="/assets/images/selectmyflight_logo.png" 
-                alt="SelectMyFlight" 
-                style={{ height: 28, width: 28, borderRadius: 6, objectFit: 'contain', display: 'block', background: '#ffffff', padding: 2, border: '1px solid rgba(2, 132, 199, 0.2)' }} 
+                src="/assets/images/selectmyflight_header_logo.png" 
+                alt="SelectMyFlight.com" 
+                className="navbar-brand-logo"
+                style={{ height: 32, width: 'auto', objectFit: 'contain', display: 'block' }} 
               />
-              <span className="navbar-brand-title" style={{
-                fontSize: 15,
-                fontWeight: 800,
-                letterSpacing: -0.4,
-                display: 'inline-flex',
-                alignItems: 'center'
-              }}>
-                Select<span style={{ color: '#0284c7' }}>My</span>Flight
-              </span>
             </div>
             <div className="navbar-live-status-pill" style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
               <span className="live-dot" style={{ width: 6, height: 6 }} />

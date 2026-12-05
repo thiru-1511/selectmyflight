@@ -276,62 +276,94 @@ export default function FlightStatusTracker({ initialFlightNumber = '', initialM
       boxShadow: '0 20px 45px -10px rgba(15, 23, 42, 0.12)'
     }}>
       {/* Header */}
-      <div style={{ textAlign: 'center', marginBottom: 24 }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(0, 210, 255, 0.1)', color: '#00d2ff', padding: '6px 16px', borderRadius: 20, fontSize: 13, fontWeight: 700, marginBottom: 12 }}>
-          <Radio size={16} color="#00e676" /> {t('tracker.badge', 'REAL-TIME FLIGHT RADAR & TELEMETRY')}
+      <div style={{
+        textAlign: 'center',
+        marginBottom: 24,
+        position: 'relative',
+        overflow: 'hidden',
+        borderRadius: 18,
+        padding: '28px 18px',
+        border: '1px solid rgba(0, 210, 255, 0.2)'
+      }}>
+        <div
+          className="live-bg-kenburns"
+          style={{
+            backgroundImage: "url('/assets/images/flight_radar_bg.jpg')",
+            opacity: 0.45,
+            zIndex: 0
+          }}
+        />
+        <div className="live-aurora-layer" style={{ zIndex: 0 }} />
+        <div style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'linear-gradient(180deg, rgba(9, 15, 29, 0.62), rgba(9, 15, 29, 0.86))',
+          pointerEvents: 'none',
+          zIndex: 0
+        }} />
+        <div className="live-hero-plane-track">
+          <div className="live-hero-plane">
+            <span style={{ width: 64, height: 1.5, background: 'linear-gradient(90deg, transparent, rgba(0, 230, 118, 0.8))', display: 'inline-block' }} />
+            <Plane size={18} style={{ transform: 'rotate(42deg)' }} />
+          </div>
         </div>
-        <h2 style={{ fontSize: 'clamp(22px, 4vw, 32px)', fontWeight: 800, color: 'var(--text-main, #0f172a)' }}>
-          {t('tracker.title', 'Real-Time Flight Tracker')}
-        </h2>
-        <p style={{ color: 'var(--text-muted, #475569)', fontSize: 'clamp(13px, 2vw, 14px)', maxWidth: 580, margin: '4px auto 0 auto' }}>
-          {t('tracker.subtitle', 'Track real-time flight gates, delays, and baggage carousels, connect your own Live Flight API Key, or monitor live aircraft transmitting ADS-B transponder telemetry in the sky right now.')}
-        </p>
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(0, 210, 255, 0.14)', color: '#38bdf8', padding: '6px 16px', borderRadius: 20, fontSize: 13, fontWeight: 700, marginBottom: 12 }}>
+            <Radio size={16} color="#00e676" /> {t('tracker.badge', 'REAL-TIME FLIGHT RADAR & TELEMETRY')}
+          </div>
+          <h2 style={{ fontSize: 'clamp(22px, 4vw, 32px)', fontWeight: 800, color: '#ffffff' }}>
+            {t('tracker.title', 'Real-Time Flight Tracker')}
+          </h2>
+          <p style={{ color: '#cbd5e1', fontSize: 'clamp(13px, 2vw, 14px)', maxWidth: 580, margin: '4px auto 0 auto' }}>
+            {t('tracker.subtitle', 'Track real-time flight gates, delays, and baggage carousels, connect your own Live Flight API Key, or monitor live aircraft transmitting ADS-B transponder telemetry in the sky right now.')}
+          </p>
 
-        {/* Mode Switcher */}
-        <div style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6, background: 'rgba(255, 255, 255, 0.05)', padding: 4, borderRadius: 12, marginTop: 18, maxWidth: '100%' }}>
-          <button
-            type="button"
-            onClick={() => setTrackerMode('airline')}
-            style={{
-              background: trackerMode === 'airline' ? 'linear-gradient(135deg, #00d2ff, #3a7bd5)' : 'transparent',
-              color: trackerMode === 'airline' ? '#fff' : '#94a3b8',
-              border: 'none',
-              padding: '10px 16px',
-              borderRadius: 8,
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              flex: '1 1 auto'
-            }}
-          >
-            <Plane size={15} /> {t('tracker.commercialMode', 'Commercial Flight Status')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTrackerMode('live_radar')}
-            style={{
-              background: trackerMode === 'live_radar' ? 'linear-gradient(135deg, #00e676, #00b0ff)' : 'transparent',
-              color: trackerMode === 'live_radar' ? '#090f1d' : '#94a3b8',
-              border: 'none',
-              padding: '10px 16px',
-              borderRadius: 8,
-              fontSize: 13,
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              flex: '1 1 auto'
-            }}
-          >
-            <Radio size={15} /> {t('tracker.radarMode', 'Live Sky Radar (ADS-B)')}
-            <span className="live-dot" />
-          </button>
+          {/* Mode Switcher */}
+          <div style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6, background: 'rgba(255, 255, 255, 0.08)', padding: 4, borderRadius: 12, marginTop: 18, maxWidth: '100%' }}>
+            <button
+              type="button"
+              onClick={() => setTrackerMode('airline')}
+              style={{
+                background: trackerMode === 'airline' ? 'linear-gradient(135deg, #00d2ff, #3a7bd5)' : 'transparent',
+                color: trackerMode === 'airline' ? '#fff' : '#cbd5e1',
+                border: 'none',
+                padding: '10px 16px',
+                borderRadius: 8,
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                flex: '1 1 auto'
+              }}
+            >
+              <Plane size={15} /> {t('tracker.commercialMode', 'Commercial Flight Status')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTrackerMode('live_radar')}
+              style={{
+                background: trackerMode === 'live_radar' ? 'linear-gradient(135deg, #00e676, #00b0ff)' : 'transparent',
+                color: trackerMode === 'live_radar' ? '#090f1d' : '#cbd5e1',
+                border: 'none',
+                padding: '10px 16px',
+                borderRadius: 8,
+                fontSize: 13,
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                flex: '1 1 auto'
+              }}
+            >
+              <Radio size={15} /> {t('tracker.radarMode', 'Live Sky Radar (ADS-B)')}
+              <span className="live-dot" />
+            </button>
+          </div>
         </div>
       </div>
 

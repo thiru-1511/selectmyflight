@@ -111,13 +111,13 @@ export default function ExploreDestinations({ currency, onSelectDestination }) {
       {/* Grid of Destinations */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-        gap: 24
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
+        gap: 20
       }}>
         {DESTINATIONS.map((dest) => (
           <div
             key={dest.id}
-            className="glass-card dest-card"
+            className="glass-card dest-card live-shimmer-card"
             style={{
               overflow: 'hidden',
               borderRadius: 18,
@@ -126,6 +126,7 @@ export default function ExploreDestinations({ currency, onSelectDestination }) {
               background: 'var(--card-bg, #ffffff)',
               border: '1px solid var(--card-border, #e2e8f0)',
               boxShadow: '0 4px 18px rgba(15, 23, 42, 0.06)',
+              position: 'relative',
               transition: 'transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)'
             }}
             onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-6px)'}
@@ -136,14 +137,18 @@ export default function ExploreDestinations({ currency, onSelectDestination }) {
               onClick={() => setActiveLightbox(dest)}
               style={{
                 height: 220,
-                backgroundImage: `url(${dest.image})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
                 position: 'relative',
+                overflow: 'hidden',
                 cursor: 'pointer'
               }}
               title="Click to view full-screen HD photo"
             >
+              <div
+                className="live-bg-kenburns"
+                style={{
+                  backgroundImage: `url(${dest.image})`
+                }}
+              />
               <div style={{
                 position: 'absolute',
                 inset: 0,
@@ -259,12 +264,16 @@ export default function ExploreDestinations({ currency, onSelectDestination }) {
           >
             {/* Full High-Res Photo View */}
             <div style={{
-              height: 440,
-              backgroundImage: `url(${activeLightbox.image})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              position: 'relative'
+              height: 'clamp(220px, 42vw, 440px)',
+              position: 'relative',
+              overflow: 'hidden'
             }}>
+              <div
+                className="live-bg-kenburns"
+                style={{
+                  backgroundImage: `url(${activeLightbox.image})`
+                }}
+              />
               <div style={{
                 position: 'absolute',
                 inset: 0,

@@ -431,36 +431,50 @@ export default function AuthPage({ onAuthSuccess, onNavigateToHome, onNavigateTo
   return (
     <div style={{
       minHeight: '100vh',
-      background: "linear-gradient(135deg, rgba(7, 12, 24, 0.88) 0%, rgba(13, 22, 41, 0.92) 50%, rgba(8, 15, 32, 0.96) 100%), url('/assets/images/cabin_luxury_suite.jpg')",
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-      backgroundAttachment: 'fixed',
       color: '#f8fafc',
       fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
       padding: '24px 16px',
-      position: 'relative'
+      position: 'relative',
+      overflow: 'hidden'
     }}>
-      {/* Background Ambience Glow */}
+      {/* Live Moving Cabin Suite Backdrop */}
+      <div
+        className="live-bg-kenburns"
+        style={{
+          backgroundImage: "url('/assets/images/cabin_luxury_suite.jpg')",
+          zIndex: 0
+        }}
+      />
       <div style={{
+        position: 'absolute',
+        inset: 0,
+        background: 'linear-gradient(135deg, rgba(7, 12, 24, 0.86) 0%, rgba(13, 22, 41, 0.90) 50%, rgba(8, 15, 32, 0.94) 100%)',
+        pointerEvents: 'none',
+        zIndex: 0
+      }} />
+      {/* Background Ambience Glow */}
+      <div className="live-orb" style={{
         position: 'absolute',
         top: '15%',
         left: '20%',
         width: 400,
         height: 400,
-        background: 'radial-gradient(circle, rgba(0, 210, 255, 0.12) 0%, transparent 70%)',
-        pointerEvents: 'none'
+        background: 'radial-gradient(circle, rgba(0, 210, 255, 0.14) 0%, transparent 70%)',
+        pointerEvents: 'none',
+        zIndex: 0
       }} />
-      <div style={{
+      <div className="live-orb" style={{
         position: 'absolute',
         bottom: '10%',
         right: '15%',
         width: 450,
         height: 450,
-        background: 'radial-gradient(circle, rgba(245, 175, 25, 0.08) 0%, transparent 70%)',
-        pointerEvents: 'none'
+        background: 'radial-gradient(circle, rgba(245, 175, 25, 0.10) 0%, transparent 70%)',
+        pointerEvents: 'none',
+        zIndex: 0
       }} />
 
       {/* Main Container Card */}
@@ -476,7 +490,7 @@ export default function AuthPage({ onAuthSuccess, onNavigateToHome, onNavigateTo
           borderRadius: 24,
           boxShadow: '0 25px 80px rgba(0, 0, 0, 0.25)',
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
           overflow: 'hidden',
           zIndex: 10
         }}
@@ -485,7 +499,7 @@ export default function AuthPage({ onAuthSuccess, onNavigateToHome, onNavigateTo
         <div 
           className="auth-portal-left"
           style={{
-            padding: '48px 40px',
+            padding: 'clamp(22px, 4vw, 48px) clamp(16px, 3.5vw, 40px)',
             background: 'var(--card-subtle-bg, #f8fafc)',
             borderRight: '1px solid var(--card-border, #e2e8f0)',
             display: 'flex',
@@ -506,12 +520,12 @@ export default function AuthPage({ onAuthSuccess, onNavigateToHome, onNavigateTo
             >
               <div style={{
                 background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
-                padding: '12px 24px',
-                borderRadius: 18,
+                padding: '10px 18px',
+                borderRadius: 14,
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 12px 35px rgba(0, 210, 255, 0.35), 0 0 25px rgba(0, 210, 255, 0.2)',
+                boxShadow: '0 10px 30px rgba(0, 210, 255, 0.35), 0 0 20px rgba(0, 210, 255, 0.2)',
                 border: '2px solid rgba(0, 210, 255, 0.55)',
                 transition: 'transform 0.25s ease, box-shadow 0.25s ease',
                 maxWidth: '100%'
@@ -522,13 +536,13 @@ export default function AuthPage({ onAuthSuccess, onNavigateToHome, onNavigateTo
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.transform = 'translateY(0) scale(1)';
-                e.currentTarget.style.boxShadow = '0 12px 35px rgba(0, 210, 255, 0.35), 0 0 25px rgba(0, 210, 255, 0.2)';
+                e.currentTarget.style.boxShadow = '0 10px 30px rgba(0, 210, 255, 0.35), 0 0 20px rgba(0, 210, 255, 0.2)';
               }}
               >
                 <img 
-                  src="/assets/images/selectmyflight_logo.png" 
+                  src="/assets/images/selectmyflight_header_logo.png" 
                   alt="SelectMyFlight.com" 
-                  style={{ height: 60, width: 'auto', maxWidth: '100%', objectFit: 'contain', display: 'block' }}
+                  style={{ height: 48, width: 'auto', maxWidth: '100%', objectFit: 'contain', display: 'block' }}
                 />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10 }}>
@@ -547,6 +561,9 @@ export default function AuthPage({ onAuthSuccess, onNavigateToHome, onNavigateTo
               </div>
             </div>
 
+            <div style={{ fontSize: 13, fontWeight: 800, color: '#38bdf8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 }}>
+              Welcome to SelectMyFlight.com
+            </div>
             <h2 style={{ fontSize: 28, fontWeight: 800, color: 'var(--text-main, #0f172a)', lineHeight: 1.25, margin: '0 0 14px 0' }}>
               Aviation Redefined. Travel with Confidence.
             </h2>
@@ -584,7 +601,7 @@ export default function AuthPage({ onAuthSuccess, onNavigateToHome, onNavigateTo
         </div>
 
         {/* RIGHT COLUMN: Sign In / Register Form */}
-        <div className="auth-portal-right" style={{ padding: '44px 38px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+        <div className="auth-portal-right" style={{ padding: 'clamp(22px, 4vw, 44px) clamp(16px, 3.5vw, 38px)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
           {/* Prominent Logo Banner */}
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 22 }}>
             <div 
@@ -592,8 +609,8 @@ export default function AuthPage({ onAuthSuccess, onNavigateToHome, onNavigateTo
               title={onNavigateToHome ? "Click to return to homepage" : undefined}
               style={{
                 background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
-                padding: '10px 22px',
-                borderRadius: 14,
+                padding: '8px 16px',
+                borderRadius: 12,
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -604,9 +621,9 @@ export default function AuthPage({ onAuthSuccess, onNavigateToHome, onNavigateTo
               }}
             >
               <img 
-                src="/assets/images/selectmyflight_logo.png" 
+                src="/assets/images/selectmyflight_header_logo.png" 
                 alt="SelectMyFlight.com" 
-                style={{ height: 50, width: 'auto', objectFit: 'contain', display: 'block' }}
+                style={{ height: 40, width: 'auto', objectFit: 'contain', display: 'block' }}
               />
             </div>
           </div>
@@ -667,8 +684,8 @@ export default function AuthPage({ onAuthSuccess, onNavigateToHome, onNavigateTo
             </h1>
             <p className="auth-subtext" style={{ fontSize: 13, color: 'var(--text-muted, #475569)', margin: 0 }}>
               {activeTab === 'login' 
-                ? 'Access your flights, manage reservations, and earn frequent flyer miles.' 
-                : 'Create your account to unlock instant flight bookings and rewards.'}
+                ? 'Welcome to SelectMyFlight.com — Access your flights, manage reservations, and earn frequent flyer miles.' 
+                : 'Welcome to SelectMyFlight.com — Create your account to unlock instant flight bookings and rewards.'}
             </p>
           </div>
 

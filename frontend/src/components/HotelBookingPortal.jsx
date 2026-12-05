@@ -21,6 +21,14 @@ import { HOTEL_CITIES, INITIAL_HOTELS } from '../data/mockHotels';
 import HotelDetailsModal from './HotelDetailsModal';
 import { api } from '../services/api';
 
+const FEATURED_HOTEL_SCENES = [
+  '/assets/images/hotel_burj_al_arab.jpg',
+  '/assets/images/hotel_marina_bay_sands.jpg',
+  '/assets/images/hotel_savoy_london.jpg',
+  '/assets/images/destination_dubai.jpg',
+  '/assets/images/destination_goa.jpg'
+];
+
 const CITY_HERO_IMAGES = {
   'DXB': '/assets/images/hotel_burj_al_arab.jpg',
   'SIN': '/assets/images/hotel_marina_bay_sands.jpg',
@@ -134,7 +142,15 @@ export default function HotelBookingPortal({ currency = 'INR', onBookHotelSucces
   useEffect(() => {
     if (CITY_HERO_IMAGES[selectedCity]) {
       setHeroHotelImage(CITY_HERO_IMAGES[selectedCity]);
+      return;
     }
+    const timer = setInterval(() => {
+      setHeroHotelImage((prev) => {
+        const idx = FEATURED_HOTEL_SCENES.indexOf(prev);
+        return FEATURED_HOTEL_SCENES[(idx + 1) % FEATURED_HOTEL_SCENES.length];
+      });
+    }, 4500);
+    return () => clearInterval(timer);
   }, [selectedCity]);
 
   return (
@@ -154,14 +170,47 @@ export default function HotelBookingPortal({ currency = 'INR', onBookHotelSucces
         overflow: 'hidden',
         margin: '12px 0 28px 0',
         padding: 'clamp(24px, 4vw, 44px) clamp(16px, 3vw, 32px)',
-        backgroundImage: `linear-gradient(to right, rgba(9, 15, 29, 0.94) 30%, rgba(9, 15, 29, 0.7)), url('${heroHotelImage}')`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
         border: '1px solid rgba(0, 210, 255, 0.3)',
         boxShadow: '0 20px 60px rgba(0,0,0,0.6)'
       }}>
+        {/* Live Crossfading Ken Burns Hotel Backdrops */}
+        {FEATURED_HOTEL_SCENES.map((img) => (
+          <div
+            key={img}
+            className="live-bg-kenburns"
+            style={{
+              backgroundImage: `url('${img}')`,
+              opacity: heroHotelImage === img ? 1 : 0,
+              zIndex: 0
+            }}
+          />
+        ))}
+        {!FEATURED_HOTEL_SCENES.includes(heroHotelImage) && (
+          <div
+            className="live-bg-kenburns"
+            style={{
+              backgroundImage: `url('${heroHotelImage}')`,
+              opacity: 1,
+              zIndex: 0
+            }}
+          />
+        )}
+        <div className="live-aurora-layer" style={{ zIndex: 0 }} />
+        <div style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'linear-gradient(to right, rgba(9, 15, 29, 0.90) 28%, rgba(9, 15, 29, 0.58))',
+          pointerEvents: 'none',
+          zIndex: 0
+        }} />
+        <div className="live-hero-plane-track">
+          <div className="live-hero-plane">
+            <span style={{ width: 64, height: 1.5, background: 'linear-gradient(90deg, transparent, rgba(245, 175, 25, 0.8))', display: 'inline-block' }} />
+            <Sparkles size={16} />
+          </div>
+        </div>
         {/* Dynamic Hotel Image Backdrop Chips */}
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14, position: 'relative', zIndex: 1 }}>
           <span style={{ fontSize: 11, color: '#94a3b8', display: 'inline-flex', alignItems: 'center', fontWeight: 600, marginRight: 4 }}>
             🌆 Featured Skylines:
           </span>
@@ -189,7 +238,7 @@ export default function HotelBookingPortal({ currency = 'INR', onBookHotelSucces
             </button>
           ))}
         </div>
-        <div style={{ maxWidth: 780 }}>
+        <div style={{ maxWidth: 780, position: 'relative', zIndex: 1 }}>
           <div style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -216,6 +265,8 @@ export default function HotelBookingPortal({ currency = 'INR', onBookHotelSucces
 
         {/* Search Controls Container */}
         <div style={{
+          position: 'relative',
+          zIndex: 1,
           background: 'var(--card-bg, rgba(13, 22, 43, 0.95))',
           backdropFilter: 'blur(20px)',
           border: '1px solid var(--card-border, rgba(0, 210, 255, 0.3))',
@@ -659,6 +710,7 @@ export default function HotelBookingPortal({ currency = 'INR', onBookHotelSucces
                     <img
                       src={hotel.image}
                       alt={hotel.name}
+                      className="live-img-motion"
                       onError={(e) => {
                         e.target.onerror = null;
                         e.target.src = '/assets/images/hotel_marina_bay_sands.jpg';

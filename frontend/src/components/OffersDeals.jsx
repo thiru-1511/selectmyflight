@@ -10,7 +10,8 @@ const PROMO_OFFERS = [
     discount: '10% OFF',
     icon: Sparkles,
     color: '#00d2ff',
-    bg: 'rgba(0, 210, 255, 0.1)'
+    bg: 'rgba(0, 210, 255, 0.1)',
+    image: '/assets/images/hero_flight_banner.jpg'
   },
   {
     code: 'STUDENT',
@@ -20,7 +21,8 @@ const PROMO_OFFERS = [
     discount: '₹1,200 OFF',
     icon: GraduationCap,
     color: '#00e676',
-    bg: 'rgba(0, 230, 118, 0.1)'
+    bg: 'rgba(0, 230, 118, 0.1)',
+    image: '/assets/images/destination_london.jpg'
   },
   {
     code: 'FESTIVE',
@@ -30,7 +32,8 @@ const PROMO_OFFERS = [
     discount: '₹1,500 OFF',
     icon: Gift,
     color: '#f5af19',
-    bg: 'rgba(245, 175, 25, 0.1)'
+    bg: 'rgba(245, 175, 25, 0.1)',
+    image: '/assets/images/destination_dubai.jpg'
   },
   {
     code: 'ICICISMF',
@@ -40,7 +43,8 @@ const PROMO_OFFERS = [
     discount: '₹2,000 OFF',
     icon: CreditCard,
     color: '#ff4d6d',
-    bg: 'rgba(255, 77, 109, 0.1)'
+    bg: 'rgba(255, 77, 109, 0.1)',
+    image: '/assets/images/cabin_luxury_suite.jpg'
   }
 ];
 
@@ -55,7 +59,7 @@ export default function OffersDeals({ onApplyCode }) {
   };
 
   return (
-    <div style={{ maxWidth: 1200, margin: '20px auto 40px auto', padding: '0 24px' }}>
+    <div style={{ maxWidth: 1200, margin: '20px auto 40px auto', padding: '0 clamp(12px, 3vw, 24px)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
         <div>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(245, 175, 25, 0.12)', color: '#f5af19', padding: '4px 14px', borderRadius: 20, fontSize: 12, fontWeight: 700, marginBottom: 8 }}>
@@ -72,7 +76,7 @@ export default function OffersDeals({ onApplyCode }) {
 
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
         gap: 16
       }}>
         {PROMO_OFFERS.map((deal) => {
@@ -82,17 +86,43 @@ export default function OffersDeals({ onApplyCode }) {
           return (
             <div
               key={deal.code}
-              className="glass-card"
+              className="glass-card live-shimmer-card"
               style={{
                 padding: '20px',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                border: `1px solid ${deal.color}33`,
+                border: `1px solid ${deal.color}55`,
                 position: 'relative',
-                overflow: 'hidden'
+                overflow: 'hidden',
+                transition: 'transform 0.25s ease, box-shadow 0.25s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'translateY(-5px)';
+                e.currentTarget.style.boxShadow = `0 16px 36px ${deal.color}33`;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'translateY(0)';
+                e.currentTarget.style.boxShadow = '';
               }}
             >
+              {/* Live Moving Deal Background Image */}
+              <div
+                className="live-bg-kenburns"
+                style={{
+                  backgroundImage: `url('${deal.image}')`,
+                  opacity: 0.35,
+                  zIndex: 0
+                }}
+              />
+              <div style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'linear-gradient(155deg, rgba(9, 15, 29, 0.84) 0%, rgba(15, 23, 42, 0.92) 100%)',
+                pointerEvents: 'none',
+                zIndex: 0
+              }} />
+
               {/* Top Accent Dot */}
               <div style={{
                 position: 'absolute',
@@ -103,12 +133,13 @@ export default function OffersDeals({ onApplyCode }) {
                 fontSize: 10,
                 fontWeight: 800,
                 padding: '4px 10px',
-                borderBottomLeftRadius: 8
+                borderBottomLeftRadius: 8,
+                zIndex: 2
               }}>
                 {deal.category}
               </div>
 
-              <div>
+              <div style={{ position: 'relative', zIndex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
                   <div style={{
                     width: 36,
@@ -118,32 +149,35 @@ export default function OffersDeals({ onApplyCode }) {
                     color: deal.color,
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center'
+                    justifyContent: 'center',
+                    border: `1px solid ${deal.color}44`
                   }}>
                     <IconComponent size={20} />
                   </div>
                   <div>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-main)' }}>
+                    <div style={{ fontSize: 17, fontWeight: 900, color: '#ffffff' }}>
                       {deal.discount}
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <div style={{ fontSize: 11, color: '#cbd5e1', fontWeight: 600 }}>
                       {deal.title}
                     </div>
                   </div>
                 </div>
 
-                <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 16 }}>
+                <p style={{ fontSize: 12, color: '#cbd5e1', lineHeight: 1.5, marginBottom: 16 }}>
                   {deal.desc}
                 </p>
               </div>
 
               {/* Code Box & Copy Action */}
               <div style={{
+                position: 'relative',
+                zIndex: 1,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                background: 'var(--card-subtle-bg, #f1f5f9)',
-                border: '1px dashed var(--card-border, #cbd5e1)',
+                background: 'rgba(9, 15, 29, 0.75)',
+                border: `1px dashed ${deal.color}66`,
                 borderRadius: 8,
                 padding: '8px 12px'
               }}>
@@ -155,9 +189,9 @@ export default function OffersDeals({ onApplyCode }) {
                   type="button"
                   onClick={() => handleCopy(deal.code)}
                   style={{
-                    background: isCopied ? '#059669' : 'var(--card-subtle-bg, #ffffff)',
-                    color: isCopied ? '#ffffff' : 'var(--text-main, #0f172a)',
-                    border: isCopied ? 'none' : '1px solid var(--card-border, #cbd5e1)',
+                    background: isCopied ? '#059669' : 'rgba(255, 255, 255, 0.14)',
+                    color: '#ffffff',
+                    border: isCopied ? 'none' : '1px solid rgba(255, 255, 255, 0.25)',
                     borderRadius: 6,
                     padding: '5px 10px',
                     fontSize: 11,
