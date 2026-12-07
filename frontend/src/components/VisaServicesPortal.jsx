@@ -365,7 +365,7 @@ export default function VisaServicesPortal({ currency = 'INR', _onClose, onNavig
           {/* Visa Cards Grid */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 330px), 1fr))',
             gap: 20
           }}>
             {filteredVisas.map(visa => (
@@ -479,7 +479,7 @@ export default function VisaServicesPortal({ currency = 'INR', _onClose, onNavig
                 </div>
 
                 {/* Pricing & Apply Action */}
-                <div style={{ borderTop: '1px solid var(--card-border, #e2e8f0)', paddingTop: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ borderTop: '1px solid var(--card-border, #e2e8f0)', paddingTop: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
                   <div>
                     <span style={{ fontSize: 10, color: 'var(--text-muted, #64748b)', display: 'block' }}>Total Govt & Processing Fee</span>
                     <span style={{ fontSize: 20, fontWeight: 900, color: 'var(--text-main, #0f172a)' }}>
@@ -498,14 +498,16 @@ export default function VisaServicesPortal({ currency = 'INR', _onClose, onNavig
                       background: 'linear-gradient(135deg, #00d2ff, #3a7bd5)',
                       color: '#fff',
                       border: 'none',
-                      padding: '8px 18px',
+                      padding: '9px 16px',
                       borderRadius: 8,
                       fontSize: 13,
                       fontWeight: 800,
                       cursor: 'pointer',
-                      display: 'flex',
+                      display: 'inline-flex',
                       alignItems: 'center',
-                      gap: 6
+                      gap: 6,
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0
                     }}
                   >
                     <span>Apply Online</span>

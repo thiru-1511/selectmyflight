@@ -6,6 +6,7 @@ import com.selectmyflight.model.User;
 import com.selectmyflight.repository.BookingRepository;
 import com.selectmyflight.repository.FlightRepository;
 import com.selectmyflight.repository.UserRepository;
+import com.selectmyflight.service.BookingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,6 +27,9 @@ public class AdminController {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private BookingService bookingService;
 
     // 1. Executive Analytics & KPI Metrics
     @GetMapping("/stats")
@@ -122,7 +126,7 @@ public class AdminController {
     // 6. Bookings & Passenger Manifest Management
     @GetMapping("/bookings")
     public ResponseEntity<List<Booking>> getAllCustomerBookings() {
-        return ResponseEntity.ok(bookingRepository.findAll());
+        return ResponseEntity.ok(bookingService.getAllBookings());
     }
 
     // 7. Instant Admin Refund Override

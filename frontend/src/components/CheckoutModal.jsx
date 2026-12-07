@@ -244,8 +244,12 @@ export default function CheckoutModal({ bookingDetails, currency, onClose, onBoo
         extraBaggageKg: extraBaggageKg || 0
       }));
 
+      const numericFlightId = typeof flight.id === 'number'
+        ? flight.id
+        : (/^\d+$/.test(String(flight.id || '')) ? Number(flight.id) : null);
+
       const bookingPayload = {
-        flightId: flight.id,
+        flightId: numericFlightId,
         travelDate: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
         totalAmount: finalPayable,
         passengerCount,

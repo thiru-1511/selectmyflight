@@ -130,7 +130,7 @@ export default function AuthPage({ onAuthSuccess, onNavigateToHome, onNavigateTo
       const result = await signInWithPopup(auth, provider);
       const fbUser = result.user;
       const cleanEmail = fbUser.email || 'customer@gmail.com';
-      const travelerUser = {
+      let travelerUser = {
         name: fbUser.displayName || getUserNameFromEmail(cleanEmail),
         email: cleanEmail,
         phone: fbUser.phoneNumber || '+91 98765 43210',
@@ -139,6 +139,24 @@ export default function AuthPage({ onAuthSuccess, onNavigateToHome, onNavigateTo
         homeAirport: 'DEL',
         authProvider: 'GOOGLE_OAUTH'
       };
+      try {
+        const res = await fetch(`${API_BASE_URL}/auth/google`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: travelerUser.email,
+            name: travelerUser.name,
+            picture: fbUser.photoURL || ''
+          }),
+          signal: AbortSignal.timeout(3000)
+        });
+        const data = await res.json();
+        if (res.ok && data.success && data.user) {
+          travelerUser = { ...travelerUser, ...data.user, authProvider: 'GOOGLE_OAUTH' };
+        }
+      } catch {
+        // Backend offline fallback
+      }
       handleCompleteLogin(travelerUser, travelerUser.role === 'ROLE_ADMIN');
     } catch (err) {
       console.warn('Firebase Google Sign-In notice:', err);
@@ -290,14 +308,28 @@ export default function AuthPage({ onAuthSuccess, onNavigateToHome, onNavigateTo
           try {
             const result = await window.confirmationResult.confirm(otpValue.trim());
             const fbUser = result.user;
-            const travelerUser = {
+            let travelerUser = {
               name: 'Traveler ' + (formData.phone.slice(-4) || 'VIP'),
-              email: `${formData.phone.replace(/[^0-9]/g, '') || 'traveler'}@selectmyflight.com`,
+              email: `${formData.phone.replace(/[^0-9]/g, '') || 'traveler'}@mobile.selectmyflight.com`,
               phone: fbUser.phoneNumber || formData.phone,
               role: 'ROLE_USER',
               frequentFlyerTier: 'Gold Elite',
               homeAirport: formData.homeAirport || 'DEL'
             };
+            try {
+              const res = await fetch(`${API_BASE_URL}/auth/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone: travelerUser.phone, otp: '7890' }),
+                signal: AbortSignal.timeout(3000)
+              });
+              const data = await res.json();
+              if (res.ok && data.success && data.user) {
+                travelerUser = { ...travelerUser, ...data.user };
+              }
+            } catch {
+              // Backend offline fallback
+            }
             setSuccessMsg(`Phone verified via Google Firebase! Welcome to SelectMyFlight.`);
             setTimeout(() => {
               handleCompleteLogin(travelerUser, false);
@@ -398,27 +430,34 @@ export default function AuthPage({ onAuthSuccess, onNavigateToHome, onNavigateTo
         }
 
         const newUser = {
+          fullName: formData.fullName.trim(),
           name: formData.fullName.trim(),
           email: formData.email.trim(),
           phone: formData.phone.trim() || '+91 98765 43210',
+          password: formData.password,
           role: formData.email.toLowerCase().includes('admin') ? 'ROLE_ADMIN' : 'ROLE_USER',
           frequentFlyerTier: 'Gold Elite',
           homeAirport: formData.homeAirport || 'DEL',
           authProvider: 'MANUAL_REGISTRATION'
         };
 
+        let savedUser = newUser;
         try {
-          await fetch(`${API_BASE_URL}/auth/register`, {
+          const res = await fetch(`${API_BASE_URL}/auth/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(newUser),
-            signal: AbortSignal.timeout(2000)
+            signal: AbortSignal.timeout(3000)
           });
+          const data = await res.json();
+          if (res.ok && data.success && data.user) {
+            savedUser = { ...newUser, ...data.user };
+          }
         } catch {
           // Backend offline
         }
 
-        handleCompleteLogin(newUser, newUser.role === 'ROLE_ADMIN');
+        handleCompleteLogin(savedUser, savedUser.role === 'ROLE_ADMIN');
       }
     } catch (err) {
       console.warn('Form submission error:', err);

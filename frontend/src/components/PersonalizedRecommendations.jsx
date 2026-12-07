@@ -353,7 +353,7 @@ export default function PersonalizedRecommendations({
       {/* Recommendations Cards Grid */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 330px), 1fr))',
         gap: 20
       }}>
         {filtered.map((item) => {
@@ -535,6 +535,7 @@ export default function PersonalizedRecommendations({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
+                  flexWrap: 'wrap',
                   gap: 10
                 }}>
                   <div>

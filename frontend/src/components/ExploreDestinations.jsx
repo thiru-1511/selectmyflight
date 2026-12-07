@@ -222,6 +222,8 @@ export default function ExploreDestinations({ currency, onSelectDestination }) {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 10,
                 paddingTop: 12,
                 borderTop: '1px solid var(--card-border, #e2e8f0)',
                 marginTop: 4
@@ -237,7 +239,7 @@ export default function ExploreDestinations({ currency, onSelectDestination }) {
                   type="button"
                   onClick={() => onSelectDestination(dest.id)}
                   className="btn-primary"
-                  style={{ padding: '8px 14px', fontSize: 12, fontWeight: 800 }}
+                  style={{ padding: '8px 14px', fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap', flexShrink: 0 }}
                 >
                   Find Flights <ArrowRight size={14} />
                 </button>

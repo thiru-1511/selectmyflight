@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { HOLIDAY_PACKAGES } from '../data/mockPackages';
+import { api } from '../services/api';
 
 const HOLIDAY_HERO_SCENES = [
   '/assets/images/destination_dubai.jpg',
@@ -226,6 +227,33 @@ export default function HolidayPackagesPortal({ currency = 'INR', _onClose, onPa
       const existing = JSON.parse(localStorage.getItem('smf_bookings') || '[]');
       localStorage.setItem('smf_bookings', JSON.stringify([newBooking, ...existing]));
       window.dispatchEvent(new Event('smf_data_updated'));
+    } catch {
+      // ignore
+    }
+
+    // Persist holiday package booking to MySQL backend when available
+    try {
+      const verifiedName = (localStorage.getItem('smf_verified_name') || 'SelectMyFlight Traveler').trim();
+      const nameParts = verifiedName.split(/\s+/);
+      api.createBooking({
+        flightId: 1,
+        travelDate: newBooking.departureDate,
+        totalAmount: newBooking.totalAmount,
+        paymentMethod: 'Razorpay UPI (Package)',
+        contactEmail: localStorage.getItem('smf_verified_email') || 'customer@selectmyflight.com',
+        contactPhone: '+91 98765 43210',
+        passengers: [
+          {
+            title: 'Mr',
+            firstName: nameParts[0] || 'Traveler',
+            lastName: nameParts.slice(1).join(' ') || 'Guest',
+            gender: 'Male',
+            seatNumber: 'PKG',
+            mealPreference: pkg.title ? pkg.title.slice(0, 95) : 'Holiday Package',
+            extraBaggageKg: 15
+          }
+        ]
+      }).catch(() => {});
     } catch {
       // ignore
     }
@@ -470,8 +498,8 @@ export default function HolidayPackagesPortal({ currency = 'INR', _onClose, onPa
           {/* Holiday Package Cards Grid */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
-            gap: 20
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))',
+            gap: 22
           }}>
             {filteredPackages.map(pkg => (
               <div
@@ -588,38 +616,41 @@ export default function HolidayPackagesPortal({ currency = 'INR', _onClose, onPa
                   {/* Price & Action Footer */}
                   <div style={{
                     borderTop: '1px solid var(--card-border, #e2e8f0)',
-                    paddingTop: 16,
+                    paddingTop: 14,
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between'
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 10
                   }}>
-                    <div>
+                    <div style={{ minWidth: 0 }}>
                       <div style={{ fontSize: 10, color: 'var(--text-muted, #64748b)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                         Starting from / person
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                        <span style={{ fontSize: 22, fontWeight: 800, color: 'var(--accent-green, #059669)' }}>
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: 21, fontWeight: 800, color: 'var(--accent-green, #059669)' }}>
                           {formatPrice(pkg.pricePerPerson)}
                         </span>
-                        <span style={{ fontSize: 13, color: 'var(--text-muted, #94a3b8)', textDecoration: 'line-through' }}>
+                        <span style={{ fontSize: 12.5, color: 'var(--text-muted, #94a3b8)', textDecoration: 'line-through' }}>
                           {formatPrice(pkg.originalPrice)}
                         </span>
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', gap: 8 }}>
+                    <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
                       <button
                         type="button"
                         onClick={() => setActivePackageModal(pkg)}
                         style={{
-                          background: 'rgba(255, 255, 255, 0.06)',
-                          border: '1px solid rgba(255, 255, 255, 0.15)',
-                          color: '#fff',
-                          padding: '10px 14px',
+                          background: 'var(--card-subtle-bg, rgba(255, 255, 255, 0.08))',
+                          border: '1px solid var(--card-border, rgba(255, 255, 255, 0.18))',
+                          color: 'var(--text-main, #ffffff)',
+                          padding: '9px 14px',
                           borderRadius: 10,
                           fontSize: 12,
                           fontWeight: 700,
-                          cursor: 'pointer'
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap'
                         }}
                       >
                         Details
@@ -631,14 +662,15 @@ export default function HolidayPackagesPortal({ currency = 'INR', _onClose, onPa
                           background: 'linear-gradient(135deg, #f5af19, #f12711)',
                           border: 'none',
                           color: '#fff',
-                          padding: '10px 18px',
+                          padding: '9px 16px',
                           borderRadius: 10,
                           fontSize: 12,
                           fontWeight: 800,
                           cursor: 'pointer',
-                          display: 'flex',
+                          display: 'inline-flex',
                           alignItems: 'center',
-                          gap: 6
+                          gap: 6,
+                          whiteSpace: 'nowrap'
                         }}
                       >
                         <span>Book</span>

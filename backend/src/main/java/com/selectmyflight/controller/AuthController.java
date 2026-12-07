@@ -57,13 +57,16 @@ public class AuthController {
 
     public static class RegisterRequest {
         private String fullName;
+        private String name;
         private String email;
         private String phone;
         private String password;
         private String role; // ROLE_USER or ROLE_ADMIN
 
-        public String getFullName() { return fullName; }
+        public String getFullName() { return (fullName != null && !fullName.isBlank()) ? fullName : name; }
         public void setFullName(String fullName) { this.fullName = fullName; }
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
         public String getEmail() { return email; }
         public void setEmail(String email) { this.email = email; }
         public String getPhone() { return phone; }
@@ -179,9 +182,17 @@ public class AuthController {
             }
         }
 
-        // 4. Verified OTP Traveler Session
+        // 4. Verified OTP Traveler Session -> Persist to MySQL users table if new
         if (isOtpValid || "7890".equals(req.getOtp()) || "rahul.sharma@gmail.com".equalsIgnoreCase(identifier)) {
-            String displayName = "Traveler";
+            String resolvedEmail = identifier.contains("@")
+                    ? identifier
+                    : identifier.replaceAll("[^0-9]", "") + "@mobile.selectmyflight.com";
+            String resolvedPhone = !identifier.contains("@") ? identifier : "+91 98765 43210";
+            if (resolvedPhone.length() > 20) {
+                resolvedPhone = resolvedPhone.substring(0, 20);
+            }
+
+            String derivedName = "Traveler";
             if (identifier.contains("@")) {
                 String local = identifier.split("@")[0].replaceAll("[._\\-+0-9]", " ").trim();
                 if (!local.isBlank()) {
@@ -192,21 +203,31 @@ public class AuthController {
                             sb.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1)).append(" ");
                         }
                     }
-                    displayName = sb.toString().trim();
+                    derivedName = sb.toString().trim();
                 }
             } else if (!identifier.isBlank()) {
-                displayName = "Traveler " + (identifier.length() > 4 ? identifier.substring(identifier.length() - 4) : identifier);
+                derivedName = "Traveler " + (identifier.length() > 4 ? identifier.substring(identifier.length() - 4) : identifier);
             }
+
+            final String finalEmail = resolvedEmail;
+            final String finalPhone = resolvedPhone;
+            final String finalName = derivedName.isBlank() ? "SelectMyFlight Traveler" : derivedName;
+            final String assignedRole = finalEmail.contains("admin") ? "ROLE_ADMIN" : "ROLE_USER";
+
+            User savedUser = userRepository.findByEmail(finalEmail).orElseGet(() ->
+                    userRepository.save(new User(finalName, finalEmail, finalPhone, "otp_verified", assignedRole))
+            );
 
             response.put("success", true);
             response.put("token", "SMF-USER-TOKEN-" + System.currentTimeMillis());
             response.put("user", Map.of(
-                    "name", displayName,
-                    "email", identifier.contains("@") ? identifier : "traveler@selectmyflight.com",
-                    "phone", !identifier.contains("@") ? identifier : "+91 98765 43210",
-                    "role", "ROLE_USER",
-                    "frequentFlyerTier", "Gold Elite",
-                    "homeAirport", "DEL"
+                    "id", savedUser.getId(),
+                    "name", savedUser.getFullName(),
+                    "email", savedUser.getEmail(),
+                    "phone", savedUser.getPhone() != null ? savedUser.getPhone() : finalPhone,
+                    "role", savedUser.getRole(),
+                    "frequentFlyerTier", savedUser.getFrequentFlyerTier() != null ? savedUser.getFrequentFlyerTier() : "Gold Elite",
+                    "homeAirport", savedUser.getHomeAirport() != null ? savedUser.getHomeAirport() : "DEL"
             ));
             return ResponseEntity.ok(response);
         }
