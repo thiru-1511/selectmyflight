@@ -2,7 +2,11 @@
 import { INITIAL_FLIGHTS, INITIAL_BOOKINGS } from '../data/mockFlights';
 import { HOLIDAY_PACKAGES } from '../data/mockPackages';
 
-export const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || 'http://localhost:8080/api').replace(/\/+$/, '');
+const defaultApiBase = (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1')
+  ? `${window.location.origin}/api`
+  : 'http://localhost:8080/api';
+
+export const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || defaultApiBase).replace(/\/+$/, '');
 
 const loadLocalBookings = () => {
   const saved = localStorage.getItem('smf_bookings');
@@ -546,5 +550,107 @@ export const api = {
       console.warn('Live hotel photos fetch fallback:', err.message);
     }
     return null;
+  },
+
+  // 10. Customer Wallet, Loyalty Miles & Referral Rewards
+  async getCustomerWallet(email) {
+    if (!email) return { email: '', walletBalance: 0, loyaltyPoints: 0, referralCode: 'SMF-REF500', referralsCount: 0 };
+    const fallbackKey = 'smf_wallet_' + email.toLowerCase();
+    try {
+      const res = await fetch(`${API_BASE_URL}/customer/wallet?email=${encodeURIComponent(email)}`, {
+        signal: AbortSignal.timeout(4000)
+      });
+      if (res.ok) {
+        const wallet = await res.json();
+        localStorage.setItem(fallbackKey, JSON.stringify(wallet));
+        return wallet;
+      }
+    } catch (err) {
+      console.warn('Wallet API fallback:', err.message);
+    }
+    const saved = localStorage.getItem(fallbackKey);
+    if (saved) return JSON.parse(saved);
+    const defaultWallet = { email, walletBalance: 2500, loyaltyPoints: 4250, referralCode: 'SMF-REF500', referralsCount: 0 };
+    localStorage.setItem(fallbackKey, JSON.stringify(defaultWallet));
+    return defaultWallet;
+  },
+
+  async redeemReferralCode(email, referralCode) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/customer/wallet/redeem-referral`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, referralCode })
+      });
+      return await res.json();
+    } catch {
+      return { success: false, message: 'Server unavailable to validate referral code.' };
+    }
+  },
+
+  // 11. Saved Co-Traveler Profiles
+  async getSavedTravelers(email) {
+    if (!email) return [];
+    const key = 'smf_saved_travelers_' + email.toLowerCase();
+    try {
+      const res = await fetch(`${API_BASE_URL}/customer/travelers?email=${encodeURIComponent(email)}`, {
+        signal: AbortSignal.timeout(4000)
+      });
+      if (res.ok) {
+        const list = await res.json();
+        localStorage.setItem(key, JSON.stringify(list));
+        return list;
+      }
+    } catch (err) {
+      console.warn('Saved travelers API fallback:', err.message);
+    }
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : [];
+  },
+
+  async saveTravelerProfile(traveler) {
+    const key = 'smf_saved_travelers_' + (traveler.userEmail || 'guest@selectmyflight.com').toLowerCase();
+    try {
+      const res = await fetch(`${API_BASE_URL}/customer/travelers`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(traveler)
+      });
+      if (res.ok) return await res.json();
+    } catch (err) {
+      console.warn('Save traveler fallback:', err.message);
+    }
+    const localList = JSON.parse(localStorage.getItem(key) || '[]');
+    const localItem = { ...traveler, id: Date.now() };
+    localList.unshift(localItem);
+    localStorage.setItem(key, JSON.stringify(localList));
+    return localItem;
+  },
+
+  async deleteSavedTraveler(id, email) {
+    if (!email) return { success: false };
+    const key = 'smf_saved_travelers_' + email.toLowerCase();
+    try {
+      await fetch(`${API_BASE_URL}/customer/travelers/${id}`, { method: 'DELETE' });
+    } catch {
+      // ignore
+    }
+    const localList = JSON.parse(localStorage.getItem(key) || '[]').filter(t => t.id !== id);
+    localStorage.setItem(key, JSON.stringify(localList));
+    return { success: true };
+  },
+
+  // 12. Send 24h Flight Check-In & Gate Reminder to Customer WhatsApp
+  async sendWhatsAppFlightReminder(payload) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/customer/whatsapp-reminder`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    } catch (err) {
+      return { sent: false, message: err.message };
+    }
   }
 };

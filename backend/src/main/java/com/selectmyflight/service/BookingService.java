@@ -1,9 +1,11 @@
 package com.selectmyflight.service;
 
 import com.selectmyflight.model.Booking;
+import com.selectmyflight.model.CustomerWallet;
 import com.selectmyflight.model.Flight;
 import com.selectmyflight.model.Passenger;
 import com.selectmyflight.repository.BookingRepository;
+import com.selectmyflight.repository.CustomerWalletRepository;
 import com.selectmyflight.repository.FlightRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,9 @@ public class BookingService {
     @Autowired
     private MessageService messageService;
 
+    @Autowired
+    private CustomerWalletRepository walletRepository;
+
     public Booking createBooking(Booking bookingRequest) {
         // Generate Unique 6-character PNR
         String pnr = generatePnr();
@@ -36,8 +41,17 @@ public class BookingService {
         if (bookingRequest.getTravelDate() == null) {
             bookingRequest.setTravelDate(LocalDate.now().plusDays(7));
         }
-        bookingRequest.setStatus("CONFIRMED");
-        bookingRequest.setPaymentStatus("PAID");
+        boolean isFareLock = "FARE_LOCKED".equalsIgnoreCase(bookingRequest.getStatus());
+        if (isFareLock) {
+            bookingRequest.setStatus("FARE_LOCKED");
+            bookingRequest.setPaymentStatus("LOCK_HOLD_24H");
+            if (bookingRequest.getFareLockExpiresAt() == null) {
+                bookingRequest.setFareLockExpiresAt(LocalDateTime.now().plusHours(24));
+            }
+        } else {
+            bookingRequest.setStatus("CONFIRMED");
+            bookingRequest.setPaymentStatus("PAID");
+        }
         bookingRequest.setFlightStatus("ON_TIME");
         bookingRequest.setGate("T3-B" + (10 + new Random().nextInt(20)));
         bookingRequest.setTerminal("T3");
@@ -90,6 +104,7 @@ public class BookingService {
         });
 
         Booking saved = bookingRepository.save(bookingRequest);
+        syncWalletRewards(saved);
 
         // Ensure transient fields remain populated in saved instance
         saved.setFlightNumber(bookingRequest.getFlightNumber());
@@ -198,6 +213,38 @@ public class BookingService {
         response.put("refundTimeline", "Refund will be credited back to your original payment method in 3-5 business days.");
 
         return response;
+    }
+
+    private void syncWalletRewards(Booking booking) {
+        if (booking == null || booking.getContactEmail() == null || booking.getContactEmail().isBlank()) {
+            return;
+        }
+        try {
+            String email = booking.getContactEmail().trim().toLowerCase(Locale.ROOT);
+            CustomerWallet wallet = walletRepository.findByEmailIgnoreCase(email).orElseGet(() -> {
+                CustomerWallet w = new CustomerWallet();
+                w.setEmail(email);
+                String prefix = email.split("@")[0].replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
+                w.setReferralCode("SMF-" + (prefix.length() > 5 ? prefix.substring(0, 5) : prefix) + "500");
+                return walletRepository.save(w);
+            });
+
+            BigDecimal used = booking.getWalletDiscountUsed() != null ? booking.getWalletDiscountUsed() : BigDecimal.ZERO;
+            if (used.compareTo(BigDecimal.ZERO) > 0 && wallet.getWalletBalance().compareTo(used) >= 0) {
+                wallet.setWalletBalance(wallet.getWalletBalance().subtract(used));
+            }
+
+            if (!"FARE_LOCKED".equalsIgnoreCase(booking.getStatus())) {
+                int earnedPts = Math.max(50, booking.getTotalAmount().divide(new BigDecimal("20"), 0, java.math.RoundingMode.DOWN).intValue());
+                wallet.setLoyaltyPoints(wallet.getLoyaltyPoints() + earnedPts);
+                booking.setLoyaltyPointsEarned(earnedPts);
+                bookingRepository.save(booking);
+            }
+            wallet.setUpdatedAt(LocalDateTime.now());
+            walletRepository.save(wallet);
+        } catch (Exception e) {
+            System.err.println("⚠️ Wallet sync skipped: " + e.getMessage());
+        }
     }
 
     private String generatePnr() {

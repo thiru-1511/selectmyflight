@@ -37,6 +37,16 @@ public class Booking {
     private String gate = "T3-B22";
     private String terminal = "T3";
 
+    private String companyName;
+    private String companyGstin;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal walletDiscountUsed = BigDecimal.ZERO;
+
+    private Integer loyaltyPointsEarned = 0;
+
+    private LocalDateTime fareLockExpiresAt;
+
     @Transient
     private String flightNumber;
     @Transient
@@ -98,6 +108,21 @@ public class Booking {
 
     public String getTerminal() { return terminal; }
     public void setTerminal(String terminal) { this.terminal = terminal; }
+
+    public String getCompanyName() { return companyName; }
+    public void setCompanyName(String companyName) { this.companyName = companyName; }
+
+    public String getCompanyGstin() { return companyGstin; }
+    public void setCompanyGstin(String companyGstin) { this.companyGstin = companyGstin; }
+
+    public BigDecimal getWalletDiscountUsed() { return walletDiscountUsed; }
+    public void setWalletDiscountUsed(BigDecimal walletDiscountUsed) { this.walletDiscountUsed = walletDiscountUsed; }
+
+    public Integer getLoyaltyPointsEarned() { return loyaltyPointsEarned; }
+    public void setLoyaltyPointsEarned(Integer loyaltyPointsEarned) { this.loyaltyPointsEarned = loyaltyPointsEarned; }
+
+    public LocalDateTime getFareLockExpiresAt() { return fareLockExpiresAt; }
+    public void setFareLockExpiresAt(LocalDateTime fareLockExpiresAt) { this.fareLockExpiresAt = fareLockExpiresAt; }
 
     public String getFlightNumber() { return flightNumber; }
     public void setFlightNumber(String flightNumber) { this.flightNumber = flightNumber; }

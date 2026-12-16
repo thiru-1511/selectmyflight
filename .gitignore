@@ -10,6 +10,7 @@ frontend/yarn-error.log*
 
 # Java / Maven / Backend
 backend/target/
+backend/src/main/resources/static/
 backend/*.jar
 backend/*.war
 backend/.idea/

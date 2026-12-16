@@ -47,7 +47,7 @@ export default function FlexibleDateGrid({ flexibleDates, selectedDate, onSelect
         </div>
 
         {/* Date Tiles Horizontal Swipe Strip */}
-        <div className="scroll-touch-x" style={{ paddingBottom: 6 }}>
+        <div className="scroll-touch-x" style={{ paddingTop: 14, paddingBottom: 6 }}>
           {flexibleDates.map((item, index) => {
             const isSelected = selectedDate === item.date;
             return (

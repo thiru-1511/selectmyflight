@@ -37,6 +37,8 @@ export default function SeatMapModal({
   // Duffel Live Seat Map state
   const [liveSeatMapLoading, setLiveSeatMapLoading] = useState(false);
   const [_liveSeatMap, setLiveSeatMap] = useState(null);
+  const [logoError, setLogoError] = useState(false);
+  const hasValidLogoUrl = typeof activeFlight?.airlineLogo === 'string' && /^(https?:\/\/|\/)/i.test(activeFlight.airlineLogo);
 
   useEffect(() => {
     let active = true;
@@ -282,7 +284,7 @@ export default function SeatMapModal({
           WebkitBackdropFilter: 'blur(16px)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            {activeFlight?.airlineLogo ? (
+            {hasValidLogoUrl && !logoError ? (
               <div style={{
                 width: 44,
                 height: 44,
@@ -299,7 +301,7 @@ export default function SeatMapModal({
                   src={activeFlight.airlineLogo}
                   alt={activeFlight?.airlineName || 'Airline'}
                   style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                  onError={() => setLogoError(true)}
                 />
               </div>
             ) : (

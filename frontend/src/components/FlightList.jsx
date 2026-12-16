@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { SlidersHorizontal, ArrowUpDown, Tag, Zap, Filter, Check, ChevronDown, ChevronUp } from 'lucide-react';
 import FlightCard from './FlightCard';
 
-export default function FlightList({ flights = [], currency, onSelectFlight, onViewRules, wishlist = [], onToggleWishlist }) {
+export default function FlightList({ flights = [], currency, onSelectFlight, onLockFare, onViewRules, wishlist = [], onToggleWishlist }) {
   // Advanced Filter States
   const [maxPrice, setMaxPrice] = useState(100000);
   const [selectedStops, setSelectedStops] = useState('all'); // 'all', '0', '1'
@@ -428,6 +428,7 @@ export default function FlightList({ flights = [], currency, onSelectFlight, onV
                 isFastest={fastestFlight?.id === flight.id}
                 currency={currency}
                 onSelectFlight={onSelectFlight}
+                onLockFare={onLockFare}
                 onViewRules={onViewRules}
                 isSaved={wishlist.some(w => w.id === flight.id)}
                 onToggleWishlist={onToggleWishlist}

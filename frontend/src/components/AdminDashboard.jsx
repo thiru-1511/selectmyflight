@@ -31,7 +31,8 @@ import {
   Lock,
   FileText,
   Eye,
-  Building2
+  Building2,
+  MessageSquare
 } from 'lucide-react';
 import { INITIAL_BOOKINGS } from '../data/mockFlights';
 import ETicketModal from './ETicketModal';
@@ -126,6 +127,26 @@ export default function AdminDashboard({ currentUser, onExitToPortal, onLogout }
   const [selectedBookingForETicket, setSelectedBookingForETicket] = useState(null);
   const [selectedCustomerForBookings, setSelectedCustomerForBookings] = useState(null);
   const [selectedHotelForAdminManage, setSelectedHotelForAdminManage] = useState(null);
+  const [whatsappCustomers, setWhatsappCustomers] = useState([]);
+  const [whatsappLogs, setWhatsappLogs] = useState([]);
+  const [selectedWhatsAppPhone, setSelectedWhatsAppPhone] = useState('ALL');
+  const [whatsappLoading, setWhatsappLoading] = useState(false);
+
+  const fetchWhatsAppChats = async () => {
+    setWhatsappLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/admin/whatsapp-chats`, { signal: AbortSignal.timeout(4000) });
+      const data = await res.json();
+      if (data) {
+        setWhatsappCustomers(Array.isArray(data.customers) ? data.customers : []);
+        setWhatsappLogs(Array.isArray(data.logs) ? data.logs : []);
+      }
+    } catch {
+      // ignore if offline
+    } finally {
+      setWhatsappLoading(false);
+    }
+  };
 
   // Auto-sync logged in user from localStorage into the Admin Customer Directory
   useEffect(() => {
@@ -207,6 +228,8 @@ export default function AdminDashboard({ currentUser, onExitToPortal, onLogout }
         }
       })
       .catch(() => {});
+
+    fetchWhatsAppChats();
   }, []);
 
   // Real-time synchronization: listen for new logins, registrations, and bookings from all windows/tabs
@@ -567,6 +590,30 @@ export default function AdminDashboard({ currentUser, onExitToPortal, onLogout }
             >
               <TrendingUp size={16} />
               Daily CRM Insights
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('whatsapp');
+                fetchWhatsAppChats();
+              }}
+              style={{
+                background: activeTab === 'whatsapp' ? 'rgba(37, 211, 102, 0.2)' : 'rgba(255, 255, 255, 0.05)',
+                color: activeTab === 'whatsapp' ? '#25D366' : '#cbd5e1',
+                border: activeTab === 'whatsapp' ? '1px solid #25D366' : '1px solid rgba(255, 255, 255, 0.1)',
+                padding: '8px 16px',
+                borderRadius: 8,
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6
+              }}
+            >
+              <MessageSquare size={16} />
+              WhatsApp Chats ({whatsappCustomers.length})
             </button>
           </nav>
 
@@ -1312,6 +1359,168 @@ export default function AdminDashboard({ currentUser, onExitToPortal, onLogout }
                   <span>Security Gateway Status:</span>
                   <strong style={{ color: '#00e676' }}>🟢 OTP & 2FA Enforced</strong>
                 </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: WHATSAPP CUSTOMER CHATS MONITOR */}
+        {activeTab === 'whatsapp' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div className="glass-card" style={{ padding: '18px 22px', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+              <div>
+                <h3 style={{ fontSize: 18, fontWeight: 800, color: '#fff', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <MessageSquare size={20} color="#25D366" />
+                  <span>WhatsApp Customer Conversations (Live MySQL Log)</span>
+                </h3>
+                <p style={{ fontSize: 12, color: '#94a3b8', margin: '4px 0 0 0' }}>
+                  See every customer who messaged your WhatsApp AI bot, their phone number, timestamp, message, and SkyGenie AI reply status.
+                </p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span style={{ fontSize: 12, color: '#cbd5e1', background: 'rgba(37, 211, 102, 0.12)', border: '1px solid rgba(37, 211, 102, 0.35)', padding: '6px 12px', borderRadius: 8, fontWeight: 700 }}>
+                  {whatsappCustomers.length} Customers • {whatsappLogs.length} Chats
+                </span>
+                <button
+                  type="button"
+                  onClick={fetchWhatsAppChats}
+                  style={{
+                    background: 'rgba(0, 210, 255, 0.15)',
+                    border: '1px solid rgba(0, 210, 255, 0.4)',
+                    color: '#67e8f9',
+                    padding: '8px 14px',
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6
+                  }}
+                >
+                  <RefreshCw size={14} />
+                  {whatsappLoading ? 'Refreshing...' : 'Refresh Chats'}
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 18 }}>
+              {/* Left: Customers who chatted on WhatsApp */}
+              <div className="glass-card" style={{ padding: 16, borderRadius: 14, maxHeight: 540, overflowY: 'auto' }}>
+                <div style={{ fontSize: 12, fontWeight: 800, color: '#25D366', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 }}>
+                  WhatsApp Customers ({whatsappCustomers.length})
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedWhatsAppPhone('ALL')}
+                  style={{
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    marginBottom: 8,
+                    cursor: 'pointer',
+                    background: selectedWhatsAppPhone === 'ALL' ? 'rgba(0, 210, 255, 0.18)' : 'rgba(255, 255, 255, 0.04)',
+                    border: selectedWhatsAppPhone === 'ALL' ? '1px solid #00d2ff' : '1px solid rgba(255, 255, 255, 0.08)',
+                    color: '#fff',
+                    fontWeight: 700,
+                    fontSize: 13
+                  }}
+                >
+                  All Customers ({whatsappLogs.length} messages)
+                </button>
+                {whatsappCustomers.length === 0 ? (
+                  <div style={{ fontSize: 12, color: '#94a3b8', padding: '14px 6px' }}>
+                    No WhatsApp chats recorded yet. Send a message on WhatsApp and click Refresh Chats.
+                  </div>
+                ) : (
+                  whatsappCustomers.map((cust) => {
+                    const active = selectedWhatsAppPhone === cust.phoneNumber;
+                    return (
+                      <button
+                        key={cust.phoneNumber}
+                        type="button"
+                        onClick={() => setSelectedWhatsAppPhone(cust.phoneNumber)}
+                        style={{
+                          width: '100%',
+                          textAlign: 'left',
+                          padding: '10px 12px',
+                          borderRadius: 10,
+                          marginBottom: 8,
+                          cursor: 'pointer',
+                          background: active ? 'rgba(37, 211, 102, 0.16)' : 'rgba(255, 255, 255, 0.04)',
+                          border: active ? '1px solid #25D366' : '1px solid rgba(255, 255, 255, 0.08)',
+                          color: '#fff'
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                          <span style={{ fontWeight: 700, fontSize: 13 }}>{cust.customerName || 'WhatsApp User'}</span>
+                          <span style={{ fontSize: 10, background: 'rgba(37, 211, 102, 0.2)', color: '#4ade80', padding: '2px 7px', borderRadius: 10, fontWeight: 700 }}>
+                            {cust.messageCount}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 11, color: '#38bdf8', marginTop: 2 }}>+{cust.phoneNumber}</div>
+                        <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {cust.lastMessage}
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Right: Conversation Messages */}
+              <div className="glass-card" style={{ padding: 18, borderRadius: 14, maxHeight: 540, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ fontSize: 12, fontWeight: 800, color: '#00d2ff', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  {selectedWhatsAppPhone === 'ALL'
+                    ? 'All Customer Conversations'
+                    : `Chat History with +${selectedWhatsAppPhone}`}
+                </div>
+                {whatsappLogs
+                  .filter(l => selectedWhatsAppPhone === 'ALL' || l.phoneNumber === selectedWhatsAppPhone)
+                  .map((log) => (
+                    <div
+                      key={log.id}
+                      style={{
+                        background: 'rgba(15, 23, 42, 0.75)',
+                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                        borderRadius: 12,
+                        padding: '12px 14px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: '#fff' }}>
+                          {log.customerName || 'WhatsApp User'} <span style={{ color: '#38bdf8' }}>(+{log.phoneNumber})</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{
+                            fontSize: 10,
+                            fontWeight: 800,
+                            padding: '2px 8px',
+                            borderRadius: 8,
+                            background: log.deliveryStatus === 'SENT' ? 'rgba(0, 230, 118, 0.16)' : 'rgba(248, 113, 113, 0.18)',
+                            color: log.deliveryStatus === 'SENT' ? '#00e676' : '#f87171'
+                          }}>
+                            {log.deliveryStatus} {log.httpStatus ? `(${log.httpStatus})` : ''}
+                          </span>
+                          <span style={{ fontSize: 11, color: '#94a3b8' }}>
+                            {log.createdAt ? String(log.createdAt).replace('T', ' ').slice(0, 19) : ''}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div style={{ background: 'rgba(37, 211, 102, 0.12)', borderLeft: '3px solid #25D366', padding: '8px 12px', borderRadius: 6, fontSize: 13, color: '#f8fafc' }}>
+                        <strong style={{ color: '#4ade80', fontSize: 11 }}>CUSTOMER:</strong> {log.customerMessage}
+                      </div>
+
+                      <div style={{ background: 'rgba(0, 210, 255, 0.08)', borderLeft: '3px solid #00d2ff', padding: '8px 12px', borderRadius: 6, fontSize: 12, color: '#cbd5e1', whiteSpace: 'pre-wrap' }}>
+                        <strong style={{ color: '#38bdf8', fontSize: 11 }}>SKYGENIE BOT:</strong>{'\n'}{log.botReply}
+                      </div>
+                    </div>
+                  ))}
               </div>
             </div>
           </div>

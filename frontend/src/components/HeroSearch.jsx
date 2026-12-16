@@ -189,10 +189,14 @@ export default function HeroSearch({ searchParams, setSearchParams, onSearch, on
                 fontWeight: 800,
                 fontSize: 11
               }}>
-                {(currentUser?.name || 'Thiru')[0].toUpperCase()}
+                {currentUser?.name ? currentUser.name[0].toUpperCase() : '✈'}
               </div>
               <span style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc' }}>
-                👋 Welcome back, <strong style={{ color: '#38bdf8', fontWeight: 800 }}>{currentUser?.name || 'Thiru'}</strong>!
+                {currentUser?.name ? (
+                  <>👋 Welcome back, <strong style={{ color: '#38bdf8', fontWeight: 800 }}>{currentUser.name}</strong>!</>
+                ) : (
+                  <>✈️ Welcome to <strong style={{ color: '#38bdf8', fontWeight: 800 }}>SelectMyFlight.com</strong></>
+                )}
               </span>
               <span style={{
                 fontSize: 10,
@@ -205,7 +209,7 @@ export default function HeroSearch({ searchParams, setSearchParams, onSearch, on
                 textTransform: 'uppercase',
                 letterSpacing: 0.5
               }}>
-                {currentUser?.frequentFlyerTier || 'Gold Elite'}
+                {currentUser?.name ? (currentUser.frequentFlyerTier || 'Gold Elite') : 'Live AI Portal'}
               </span>
             </div>
           </div>

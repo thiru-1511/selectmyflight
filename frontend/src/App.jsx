@@ -45,6 +45,12 @@ export default function App() {
   const getInitialRoute = () => {
     try {
       const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+      if (hash === 'deals') {
+        setTimeout(() => {
+          document.getElementById('deals-section-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 250);
+        return 'search';
+      }
       if (['auth', 'admin', 'admin-login', 'explore', 'status', 'map', 'trips', 'ai', 'hotels', 'itinerary', 'packages', 'visa'].includes(hash)) {
         return hash;
       }
@@ -98,7 +104,12 @@ export default function App() {
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-      if (hash && ['auth', 'login', 'register', 'admin', 'admin-login', 'explore', 'status', 'map', 'trips', 'ai', 'hotels', 'itinerary', 'packages', 'visa'].includes(hash)) {
+      if (hash === 'deals') {
+        setActiveTab('search');
+        setTimeout(() => {
+          document.getElementById('deals-section-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 150);
+      } else if (hash && ['auth', 'login', 'register', 'admin', 'admin-login', 'explore', 'status', 'map', 'trips', 'ai', 'hotels', 'itinerary', 'packages', 'visa'].includes(hash)) {
         setActiveTab(hash === 'login' || hash === 'register' ? 'auth' : hash);
       } else if (!hash) {
         setActiveTab('search');
@@ -151,37 +162,26 @@ export default function App() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // User Profile & Authentication State (Guaranteed default to Thiru)
+  // User Profile & Authentication State (Starts signed-out until customer registers/logs in)
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const saved = localStorage.getItem('smf_user');
       if (saved && saved !== 'null' && saved !== 'undefined') {
         const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === 'object' && parsed.name) {
+        // Ignore legacy unauthenticated auto-seeded default stub so new/guest users must sign in
+        if (parsed && typeof parsed === 'object' && parsed.name && parsed.authenticated) {
           return parsed;
         }
+        if (parsed && parsed.email === 'thiru1511@gmail.com' && !parsed.authenticated) {
+          localStorage.removeItem('smf_user');
+          localStorage.removeItem('smf_verified_email');
+          localStorage.removeItem('smf_verified_name');
+        }
       }
-      const verifiedName = localStorage.getItem('smf_verified_name');
-      const verifiedEmail = localStorage.getItem('smf_verified_email');
-      const defaultUser = {
-        name: verifiedName || 'Thiru',
-        email: verifiedEmail || 'thiru1511@gmail.com',
-        phone: '+91 98765 43210',
-        role: 'ROLE_TRAVELER',
-        passportNumber: 'Z8923411',
-        frequentFlyerTier: 'Gold Elite',
-        totalBookings: 3
-      };
-      localStorage.setItem('smf_user', JSON.stringify(defaultUser));
-      return defaultUser;
     } catch {
-      return {
-        name: 'Thiru',
-        email: 'thiru1511@gmail.com',
-        phone: '+91 98765 43210',
-        role: 'ROLE_TRAVELER'
-      };
+      // ignore storage errors
     }
+    return null;
   });
 
   // Wishlist / Saved Flights State
@@ -213,6 +213,7 @@ export default function App() {
   const [isAlertsModalOpen, setIsAlertsModalOpen] = useState(false);              // Price Alert Modal
   const [isChatbotOpen, setIsChatbotOpen] = useState(false);                      // Floating AI Chatbot
   const [isProfileOpen, setIsProfileOpen] = useState(false);                      // User Profile Modal
+  const [profileInitialSection, setProfileInitialSection] = useState('profile');
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);                    // Wishlist Drawer
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);          // Notifications Panel
   const [isHelpDeskOpen, setIsHelpDeskOpen] = useState(false);                    // Help Desk Modal
@@ -395,6 +396,7 @@ export default function App() {
       case 'explore':
         navigateTo('explore');
         break;
+      case 'help':
       case 'support':
         setIsHelpDeskOpen(true);
         break;
@@ -403,6 +405,14 @@ export default function App() {
         setTimeout(() => {
           window.scrollTo({ top: 380, behavior: 'smooth' });
         }, 120);
+        break;
+      case 'wallet':
+        setProfileInitialSection('wallet');
+        setIsProfileOpen(true);
+        break;
+      case 'travelers':
+        setProfileInitialSection('travelers');
+        setIsProfileOpen(true);
         break;
       default:
         navigateTo('search');
@@ -529,6 +539,43 @@ export default function App() {
     setSelectedFlightForBooking(flight);
   };
 
+  // Fare Lock Feature: Hold current fare for 24 hours
+  const handleLockFlightFare = async (flight) => {
+    const userEmail = currentUser?.email || localStorage.getItem('smf_verified_email') || 'guest@selectmyflight.com';
+    const userName = currentUser?.name || localStorage.getItem('smf_verified_name') || 'Guest Traveler';
+    const [firstName, ...rest] = userName.split(' ');
+    const payload = {
+      flightId: typeof flight.id === 'number' ? flight.id : (/^\d+$/.test(String(flight.id || '')) ? Number(flight.id) : null),
+      status: 'FARE_LOCKED',
+      totalAmount: 499,
+      paymentMethod: 'Fare Lock Deposit (24h Hold)',
+      contactEmail: userEmail,
+      contactPhone: currentUser?.phone || '+91 98765 43210',
+      travelDate: searchParams.departureDate,
+      flight,
+      passengers: [{
+        title: 'Mr',
+        firstName: firstName || 'Guest',
+        lastName: rest.join(' ') || 'Traveler',
+        gender: 'Male',
+        age: '28',
+        seatNumber: 'HOLD-24H'
+      }]
+    };
+    const locked = await api.createBooking(payload);
+    const safeLocked = { ...locked, status: 'FARE_LOCKED', flight: locked?.flight || flight };
+    setBookings(prev => [safeLocked, ...prev]);
+    setNotifications(prev => [{
+      id: Date.now(),
+      type: 'booking',
+      title: `🔒 24h Fare Locked: ${flight.originCode} ➔ ${flight.destinationCode}`,
+      message: `Fare ₹${flight.basePrice?.toLocaleString()} held for 24 hours (${flight.flightNumber}). Lock PNR: ${safeLocked.pnr}.`,
+      time: 'Just now',
+      read: false
+    }, ...prev]);
+    navigateTo('trips');
+  };
+
   // Booking Flow: Step 2: Proceed from Seat Map to Checkout Modal
   const handleProceedToCheckout = (details) => {
     setSelectedFlightForBooking(null);
@@ -633,11 +680,12 @@ export default function App() {
 
   // Dedicated Auth Handlers
   const handleAuthSuccess = (user, isAdmin) => {
-    setCurrentUser(user);
+    const authUser = { ...user, authenticated: true };
+    setCurrentUser(authUser);
     try {
-      localStorage.setItem('smf_user', JSON.stringify(user));
-      localStorage.setItem('smf_verified_email', user.email || '');
-      localStorage.setItem('smf_verified_name', user.name || '');
+      localStorage.setItem('smf_user', JSON.stringify(authUser));
+      localStorage.setItem('smf_verified_email', authUser.email || '');
+      localStorage.setItem('smf_verified_name', authUser.name || '');
 
       // Ensure user is present in Admin Customer Directory
       const adminCustomers = JSON.parse(localStorage.getItem('smf_admin_customers') || '[]');
@@ -703,6 +751,8 @@ export default function App() {
   const handleLogout = () => {
     try {
       localStorage.removeItem('smf_user');
+      localStorage.removeItem('smf_verified_email');
+      localStorage.removeItem('smf_verified_name');
     } catch (e) {
       console.warn(e);
     }
@@ -800,7 +850,18 @@ export default function App() {
         onOpenFeatureLauncher={() => setIsFeatureLauncherOpen(true)}
         onOpenAuth={() => navigateTo('auth')}
         onOpenAdmin={() => navigateTo(currentUser?.role === 'ROLE_ADMIN' ? 'admin' : 'admin-login')}
-        onOpenProfile={() => setIsProfileOpen(true)}
+        onOpenProfile={() => {
+          setProfileInitialSection('profile');
+          setIsProfileOpen(true);
+        }}
+        onOpenWallet={() => {
+          if (!currentUser) {
+            navigateTo('auth');
+            return;
+          }
+          setProfileInitialSection('wallet');
+          setIsProfileOpen(true);
+        }}
         onLogout={handleLogout}
       />
 
@@ -858,6 +919,7 @@ export default function App() {
               flights={flights}
               currency={currency}
               onSelectFlight={handleSelectFlight}
+              onLockFare={handleLockFlightFare}
               onViewRules={(flight) => setRulesModalFlight(flight)}
               wishlist={wishlist}
               onToggleWishlist={handleToggleWishlist}
@@ -1013,24 +1075,43 @@ export default function App() {
               pointerEvents: 'none',
               zIndex: 0
             }} />
-            <div style={{ textAlign: 'center', marginBottom: 28, position: 'relative', zIndex: 1 }}>
+            <div style={{ textAlign: 'center', marginBottom: 22, position: 'relative', zIndex: 1 }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('search')}
+                  style={{
+                    background: 'rgba(245, 175, 25, 0.16)',
+                    border: '1px solid rgba(245, 175, 25, 0.5)',
+                    color: '#fbbf24',
+                    padding: '8px 14px',
+                    borderRadius: 10,
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  🏠 Return Home
+                </button>
+              </div>
               <h2 style={{ fontSize: 32, fontWeight: 800, color: '#fff' }}>
                 🤖 SkyGenie AI Travel Concierge
               </h2>
               <p style={{ color: '#94a3b8', fontSize: 15, marginTop: 4 }}>
-                Ask our neural engine for budget trips under ₹15,000, shortest flight durations, or Dubai getaways.
+                Explore all SelectMyFlight features, flights, holiday packages, hotels, visas & instant bookings in one place.
               </p>
             </div>
             <div style={{ height: 640, position: 'relative', zIndex: 1 }}>
               <AiChatbot
                 isOpen={true}
-                onClose={() => setActiveTab('search')}
+                onClose={() => navigateTo('search')}
                 onSelectFlight={(flight) => {
                   setSelectedFlightForBooking(flight);
-                  setActiveTab('search');
+                  navigateTo('search');
                 }}
                 onSelectPackage={handleHolidayPackageBooked}
                 onNavigateToTab={navigateTo}
+                onOpenFeature={handleSelectFeatureHub}
                 currency={currency}
               />
             </div>
@@ -1083,6 +1164,7 @@ export default function App() {
           }}
           onSelectPackage={handleHolidayPackageBooked}
           onNavigateToTab={navigateTo}
+          onOpenFeature={handleSelectFeatureHub}
           currency={currency}
         />
       )}
@@ -1166,6 +1248,7 @@ export default function App() {
       <UserProfileModal
         isOpen={isProfileOpen}
         user={currentUser}
+        initialSection={profileInitialSection}
         onClose={() => setIsProfileOpen(false)}
         onUpdateUser={handleUpdateUser}
         onSwitchAccount={() => {

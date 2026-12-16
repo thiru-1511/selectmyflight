@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  X, 
-  ShieldCheck, 
-  CreditCard, 
-  QrCode, 
-  Building2, 
-  Wallet, 
-  Tag, 
-  CheckCircle2, 
-  ArrowRight, 
+import {
+  X,
+  ShieldCheck,
+  CreditCard,
+  QrCode,
+  Building2,
+  Wallet,
+  Tag,
+  CheckCircle2,
+  ArrowRight,
   Sparkles,
   Lock,
   Zap,
@@ -18,46 +18,45 @@ import {
   Users
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { 
-  GPayLogo, 
-  PhonePeLogo, 
-  PaytmLogo, 
-  UpiLogo, 
-  VisaLogo, 
-  MastercardLogo, 
-  RupayLogo, 
-  AmexLogo, 
-  HdfcBankLogo, 
-  SbiBankLogo, 
-  IciciBankLogo, 
-  AxisBankLogo, 
-  KotakBankLogo, 
-  AmazonPayLogo, 
-  MobiKwikLogo, 
-  RazorpayLogo 
+import { api } from '../services/api';
+import {
+  GPayLogo,
+  PhonePeLogo,
+  PaytmLogo,
+  UpiLogo,
+  VisaLogo,
+  MastercardLogo,
+  RupayLogo,
+  AmexLogo,
+  HdfcBankLogo,
+  SbiBankLogo,
+  IciciBankLogo,
+  AxisBankLogo,
+  KotakBankLogo,
+  AmazonPayLogo,
+  MobiKwikLogo,
+  RazorpayLogo
 } from './PaymentLogos';
-
 const RAZORPAY_KEY_ID = 'rzp_test_1DP5mmOlF5G5ag';
-
 export default function CheckoutModal({ bookingDetails, currency, onClose, onBookingSuccess }) {
-  const { 
-    flight, 
-    seat, 
-    meal, 
-    extraBaggageKg = 0, 
-    extraBaggagePrice = 0, 
-    priorityPrice = 0, 
-    grandTotal 
+  const {
+    flight,
+    seat,
+    meal,
+    extraBaggageKg = 0,
+    extraBaggagePrice = 0,
+    priorityPrice = 0,
+    grandTotal
   } = bookingDetails;
 
   const passengerCount = bookingDetails.passengerCount || (bookingDetails.selectedSeatsList ? bookingDetails.selectedSeatsList.length : 1);
   const selectedSeatsList = bookingDetails.selectedSeatsList || (seat?.selectedSeatsList) || (seat?.seatNumber ? seat.seatNumber.split(', ') : ['01A']);
 
-  const verifiedName = localStorage.getItem('smf_verified_name') || 'Thiru';
-  const verifiedEmail = localStorage.getItem('smf_verified_email') || 'thiru1511@gmail.com';
-  const nameParts = verifiedName.split(' ');
-  const primaryFirst = nameParts[0] || 'Thiru';
-  const primaryLast = nameParts.slice(1).join(' ') || 'Traveler';
+  const verifiedName = localStorage.getItem('smf_verified_name') || '';
+  const verifiedEmail = localStorage.getItem('smf_verified_email') || '';
+  const nameParts = verifiedName ? verifiedName.split(' ') : [];
+  const primaryFirst = nameParts[0] || '';
+  const primaryLast = nameParts.slice(1).join(' ') || '';
 
   const defaultTemplates = [
     { title: 'Mr', firstName: primaryFirst, lastName: primaryLast, gender: 'Male', age: '28' },
@@ -121,8 +120,13 @@ export default function CheckoutModal({ bookingDetails, currency, onClose, onBoo
   const [appliedPromo, setAppliedPromo] = useState(null);
   const [promoError, setPromoError] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [wallet, setWallet] = useState(null);
+  const [useWalletBalance, setUseWalletBalance] = useState(false);
+  const [savedTravelers, setSavedTravelers] = useState([]);
+  const [claimGst, setClaimGst] = useState(false);
+  const [companyGst, setCompanyGst] = useState({ companyName: '', companyGstin: '' });
 
-  // Load Razorpay checkout.js dynamically
+  // Load Razorpay checkout.js, customer wallet & saved co-travelers
   useEffect(() => {
     if (!window.Razorpay) {
       const script = document.createElement('script');
@@ -130,7 +134,26 @@ export default function CheckoutModal({ bookingDetails, currency, onClose, onBoo
       script.async = true;
       document.body.appendChild(script);
     }
-  }, []);
+    api.getCustomerWallet(verifiedEmail).then(setWallet);
+    api.getSavedTravelers(verifiedEmail).then(setSavedTravelers);
+  }, [verifiedEmail]);
+
+  const handleAutofillTraveler = (traveler) => {
+    setPassengers(prev => {
+      const updated = [...prev];
+      const targetIdx = updated.findIndex((p, i) => i > 0 && (!p.firstName || p.firstName.startsWith('Traveler')));
+      const idx = targetIdx >= 0 ? targetIdx : 0;
+      updated[idx] = {
+        ...updated[idx],
+        title: traveler.title || 'Mr',
+        firstName: traveler.firstName || updated[idx].firstName,
+        lastName: traveler.lastName || '',
+        gender: traveler.gender || 'Male',
+        age: String(traveler.age || 28)
+      };
+      return updated;
+    });
+  };
 
   const convertPrice = (inrPrice) => (currency === 'USD' ? Math.round(inrPrice / 85) : inrPrice);
   const currencySymbol = currency === 'USD' ? '$' : '₹';
@@ -146,7 +169,10 @@ export default function CheckoutModal({ bookingDetails, currency, onClose, onBoo
     }
   }
 
-  const finalPayable = Math.max(0, grandTotal - discountAmount);
+  const walletDiscount = useWalletBalance
+    ? Math.min(1000, Math.floor(Number(wallet?.walletBalance || 0)), Math.max(0, grandTotal - discountAmount))
+    : 0;
+  const finalPayable = Math.max(0, grandTotal - discountAmount - walletDiscount);
 
   const handleApplyPromo = () => {
     const code = promoInput.trim().toUpperCase();
@@ -165,7 +191,7 @@ export default function CheckoutModal({ bookingDetails, currency, onClose, onBoo
   // Quick fill test card
   const handleFillTestCard = (num, name) => {
     setCardData({
-      cardNumber: `${num.slice(0,4)} •••• •••• ${num.slice(12)}`,
+      cardNumber: `${num.slice(0, 4)} •••• •••• ${num.slice(12)}`,
       rawCardNumber: num,
       cardExp: '12/28',
       cardCvc: '888',
@@ -176,7 +202,7 @@ export default function CheckoutModal({ bookingDetails, currency, onClose, onBoo
   // Switch UPI App and update default handle
   const handleSelectUpiApp = (appId) => {
     setSelectedUpiApp(appId);
-    const handlePrefix = (passengers[0]?.firstName || 'thiru').toLowerCase();
+    const handlePrefix = (passengers[0]?.firstName || 'traveler').toLowerCase();
     if (appId === 'GPAY') setUpiId(`${handlePrefix}@okaxis`);
     else if (appId === 'PHONEPE') setUpiId(`${handlePrefix}@ybl`);
     else if (appId === 'PAYTM') setUpiId('9876543210@paytm');
@@ -253,10 +279,10 @@ export default function CheckoutModal({ bookingDetails, currency, onClose, onBoo
         travelDate: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
         totalAmount: finalPayable,
         passengerCount,
-        paymentMethod: paymentMethod === 'RAZORPAY_UPI' 
-          ? `Razorpay UPI (${selectedUpiApp === 'GPAY' ? 'Google Pay' : selectedUpiApp === 'PHONEPE' ? 'PhonePe' : selectedUpiApp === 'PAYTM' ? 'Paytm' : 'BHIM QR'})` 
-          : paymentMethod === 'RAZORPAY_CARD' 
-            ? 'Razorpay (Credit/Debit Card)' 
+        paymentMethod: paymentMethod === 'RAZORPAY_UPI'
+          ? `Razorpay UPI (${selectedUpiApp === 'GPAY' ? 'Google Pay' : selectedUpiApp === 'PHONEPE' ? 'PhonePe' : selectedUpiApp === 'PAYTM' ? 'Paytm' : 'BHIM QR'})`
+          : paymentMethod === 'RAZORPAY_CARD'
+            ? 'Razorpay (Credit/Debit Card)'
             : paymentMethod === 'RAZORPAY_NETBANKING'
               ? `Razorpay NetBanking (${selectedBank})`
               : 'Razorpay Wallet',
@@ -264,6 +290,9 @@ export default function CheckoutModal({ bookingDetails, currency, onClose, onBoo
         gateway: 'Razorpay Payments (India & UPI)',
         appliedPromo: appliedPromo?.code || null,
         discountAmount,
+        walletDiscountUsed: walletDiscount,
+        companyName: claimGst && companyGst.companyName.trim() ? companyGst.companyName.trim() : null,
+        companyGstin: claimGst && companyGst.companyGstin.trim() ? companyGst.companyGstin.trim().toUpperCase() : null,
         contactEmail: contactInfo.email,
         contactPhone: contactInfo.phone,
         flight,
@@ -289,10 +318,10 @@ export default function CheckoutModal({ bookingDetails, currency, onClose, onBoo
         {/* 3D Floating SelectMyFlight Logo Watermark & Orbital Ring */}
         <div className="logo-3d-watermark-container">
           <div className="logo-3d-orbit-ring" />
-          <img 
-            src="/assets/images/selectmyflight_logo.png" 
-            alt="SelectMyFlight 3D Logo" 
-            className="logo-3d-watermark" 
+          <img
+            src="/assets/images/selectmyflight_logo.png"
+            alt="SelectMyFlight 3D Logo"
+            className="logo-3d-watermark"
           />
         </div>
 
@@ -356,7 +385,7 @@ export default function CheckoutModal({ bookingDetails, currency, onClose, onBoo
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} style={{ padding: 'clamp(14px, 2.5vw, 24px) clamp(12px, 2.5vw, 24px)', overflowX: 'hidden', position: 'relative', zIndex: 1 }}>
-          
+
           {/* Passenger Information Cards for All Travelers */}
           <div style={{ marginBottom: 24 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
@@ -371,10 +400,26 @@ export default function CheckoutModal({ bookingDetails, currency, onClose, onBoo
               </span>
             </div>
 
+            {savedTravelers.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 12, padding: '8px 12px', borderRadius: 10, background: 'rgba(0, 210, 255, 0.08)', border: '1px solid rgba(0, 210, 255, 0.25)' }}>
+                <span style={{ fontSize: 11, fontWeight: 800, color: '#38bdf8' }}>⚡ 1-Click Autofill Saved Co-Traveler:</span>
+                {savedTravelers.map((trv) => (
+                  <button
+                    key={trv.id}
+                    type="button"
+                    onClick={() => handleAutofillTraveler(trv)}
+                    style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(0,210,255,0.4)', color: '#fff', padding: '4px 10px', borderRadius: 14, fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                  >
+                    + {trv.title} {trv.firstName} {trv.lastName}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {passengers.map((pax, idx) => (
-                <div 
-                  key={pax.id} 
+                <div
+                  key={pax.id}
                   style={{
                     background: 'var(--card-subtle-bg, rgba(255, 255, 255, 0.03))',
                     border: '1px solid var(--card-border, rgba(255, 255, 255, 0.08))',
@@ -437,7 +482,7 @@ export default function CheckoutModal({ bookingDetails, currency, onClose, onBoo
                         required
                         value={pax.firstName}
                         onChange={(e) => handlePassengerChange(idx, 'firstName', e.target.value)}
-                        placeholder="e.g. Thiru"
+                        placeholder="e.g. Aarav"
                         style={{ width: '100%', boxSizing: 'border-box', background: 'var(--input-bg, #ffffff)', border: '1.5px solid var(--input-border, #cbd5e1)', color: 'var(--input-text, #0f172a)', padding: '10px 12px', borderRadius: 8, fontSize: 13, outline: 'none', minHeight: 42, fontWeight: 600 }}
                       />
                     </div>
@@ -816,7 +861,7 @@ export default function CheckoutModal({ bookingDetails, currency, onClose, onBoo
                     type="text"
                     value={upiId}
                     onChange={(e) => setUpiId(e.target.value)}
-                    placeholder={selectedUpiApp === 'GPAY' ? "Enter Google Pay VPA (e.g. thiru@okaxis)" : selectedUpiApp === 'PHONEPE' ? "Enter PhonePe VPA (e.g. thiru@ybl)" : "Enter UPI VPA (e.g. name@paytm)"}
+                    placeholder={selectedUpiApp === 'GPAY' ? "Enter Google Pay VPA (e.g. name@okaxis)" : selectedUpiApp === 'PHONEPE' ? "Enter PhonePe VPA (e.g. name@ybl)" : "Enter UPI VPA (e.g. name@paytm)"}
                     style={{
                       flex: '1 1 200px',
                       minWidth: 0,
@@ -1090,6 +1135,54 @@ export default function CheckoutModal({ bookingDetails, currency, onClose, onBoo
             )}
           </div>
 
+          {/* SMF Wallet Redeem & Corporate GST Invoice */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12, marginBottom: 20 }}>
+            <div style={{ background: 'rgba(0, 230, 118, 0.08)', border: '1px solid rgba(0, 230, 118, 0.3)', borderRadius: 10, padding: '12px 14px' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, fontWeight: 700, color: 'var(--text-main, #fff)' }}>
+                <input
+                  type="checkbox"
+                  checked={useWalletBalance}
+                  onChange={(e) => setUseWalletBalance(e.target.checked)}
+                />
+                <Wallet size={16} color="#00e676" />
+                <span>Use SMF Wallet (₹{Number(wallet?.walletBalance ?? 0).toLocaleString()})</span>
+              </label>
+              <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
+                Redeem up to ₹1,000 instant balance & earn +5% Loyalty Miles.
+              </div>
+            </div>
+
+            <div style={{ background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255, 255, 255, 0.14)', borderRadius: 10, padding: '12px 14px' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, fontWeight: 700, color: 'var(--text-main, #fff)' }}>
+                <input
+                  type="checkbox"
+                  checked={claimGst}
+                  onChange={(e) => setClaimGst(e.target.checked)}
+                />
+                <Building2 size={16} color="#f5af19" />
+                <span>Add Company GST Invoice</span>
+              </label>
+              {claimGst && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 8 }}>
+                  <input
+                    type="text"
+                    placeholder="Company Name"
+                    value={companyGst.companyName}
+                    onChange={(e) => setCompanyGst({ ...companyGst, companyName: e.target.value })}
+                    style={{ background: 'var(--input-bg, #fff)', color: 'var(--input-text, #0f172a)', border: '1px solid #cbd5e1', borderRadius: 6, padding: '6px 8px', fontSize: 11 }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="GSTIN (e.g. 27AAA...)"
+                    value={companyGst.companyGstin}
+                    onChange={(e) => setCompanyGst({ ...companyGst, companyGstin: e.target.value.toUpperCase() })}
+                    style={{ background: 'var(--input-bg, #fff)', color: 'var(--input-text, #0f172a)', border: '1px solid #cbd5e1', borderRadius: 6, padding: '6px 8px', fontSize: 11 }}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* Price Summary Breakdown */}
           <div style={{
             background: 'rgba(0, 0, 0, 0.3)',
@@ -1128,6 +1221,12 @@ export default function CheckoutModal({ bookingDetails, currency, onClose, onBoo
               <div style={{ display: 'flex', justifyContent: 'space-between', color: '#00e676', fontWeight: 700, marginBottom: 6 }}>
                 <span>Voucher Discount ({appliedPromo?.code})</span>
                 <span>-{currencySymbol}{convertPrice(discountAmount).toLocaleString()}</span>
+              </div>
+            )}
+            {walletDiscount > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#00e676', fontWeight: 700, marginBottom: 6 }}>
+                <span>SMF Wallet Redeemed</span>
+                <span>-{currencySymbol}{convertPrice(walletDiscount).toLocaleString()}</span>
               </div>
             )}
             <div style={{

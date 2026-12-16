@@ -14,7 +14,9 @@ import {
   Sparkles,
   FileCheck2,
   Palmtree,
-  FileText
+  FileText,
+  Wallet,
+  Users
 } from 'lucide-react';
 
 export const FEATURES_LIST = [
@@ -238,5 +240,31 @@ export const FEATURES_LIST = [
     actionLabel: 'Search Live Flights',
     isPrimary: false,
     bgImage: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=800&q=80'
+  },
+  {
+    id: 'wallet',
+    category: 'Savings',
+    title: 'SMF Wallet, Miles & Referrals',
+    badge: '₹2,500 BONUS',
+    badgeColor: '#00e676',
+    icon: Wallet,
+    color: '#00e676',
+    description: 'Redeem wallet cash at checkout, earn +5% loyalty miles per flight, and earn ₹500 friend referral rewards.',
+    actionLabel: 'Open SMF Wallet',
+    isPrimary: true,
+    bgImage: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=800&q=80'
+  },
+  {
+    id: 'travelers',
+    category: 'Booking',
+    title: 'Saved Co-Travelers & Autofill',
+    badge: '1-CLICK CHECKOUT',
+    badgeColor: '#38bdf8',
+    icon: Users,
+    color: '#38bdf8',
+    description: 'Store family & colleague passport profiles once for instant 1-click autofill and Corporate GST invoicing.',
+    actionLabel: 'Manage Co-Travelers',
+    isPrimary: true,
+    bgImage: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?w=800&q=80'
   }
 ];

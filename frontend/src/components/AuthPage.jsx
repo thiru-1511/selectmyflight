@@ -67,10 +67,11 @@ export default function AuthPage({ onAuthSuccess, onNavigateToHome, onNavigateTo
   };
 
   const handleCompleteLogin = useCallback((user, isAdmin = false) => {
+    const authUser = { ...user, authenticated: true };
     try {
-      localStorage.setItem('smf_user', JSON.stringify(user));
-      localStorage.setItem('smf_verified_email', user.email);
-      localStorage.setItem('smf_verified_name', user.name);
+      localStorage.setItem('smf_user', JSON.stringify(authUser));
+      localStorage.setItem('smf_verified_email', authUser.email);
+      localStorage.setItem('smf_verified_name', authUser.name);
 
       // Immediately sync into Admin Customer Directory (smf_admin_customers)
       const adminCustomers = JSON.parse(localStorage.getItem('smf_admin_customers') || '[]');

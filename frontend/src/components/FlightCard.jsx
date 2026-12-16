@@ -1,9 +1,21 @@
-import React from 'react';
-import { Plane, Clock, Briefcase, Info, CheckCircle2, XCircle, ArrowRight, ShieldCheck, Heart } from 'lucide-react';
+import React, { useState } from 'react';
+import { Plane, Clock, Briefcase, Info, CheckCircle2, XCircle, ArrowRight, ShieldCheck, Heart, Lock } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
-export default function FlightCard({ flight, isCheapest, isFastest, currency, onSelectFlight, onViewRules, isSaved, onToggleWishlist }) {
+const AIRLINE_COLORS = {
+  '6E': '#0052cc',
+  'AI': '#d91c34',
+  'UK': '#6d28d9',
+  'EK': '#d71920',
+  'BA': '#075aaa',
+  'SQ': '#f59e0b',
+  'SG': '#ef4444'
+};
+
+export default function FlightCard({ flight, isCheapest, isFastest, currency, onSelectFlight, onLockFare, onViewRules, isSaved, onToggleWishlist }) {
   const { t } = useLanguage();
+  const [logoError, setLogoError] = useState(false);
+  const hasValidLogoUrl = typeof flight?.airlineLogo === 'string' && /^(https?:\/\/|\/)/i.test(flight.airlineLogo);
   const formatDuration = (mins) => {
     const h = Math.floor(mins / 60);
     const m = mins % 60;
@@ -96,7 +108,7 @@ export default function FlightCard({ flight, isCheapest, isFastest, currency, on
       <div className="flight-card-inner">
         {/* Airline Info */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {flight.airlineLogo ? (
+          {hasValidLogoUrl && !logoError ? (
             <div style={{
               width: 44,
               height: 44,
@@ -114,25 +126,26 @@ export default function FlightCard({ flight, isCheapest, isFastest, currency, on
                 src={flight.airlineLogo}
                 alt={flight.airlineName}
                 style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                onError={() => setLogoError(true)}
               />
             </div>
           ) : (
             <div style={{
-              width: 42,
-              height: 42,
+              width: 44,
+              height: 44,
               borderRadius: 10,
-              background: flight.airlineColor || '#0052cc',
+              background: flight.airlineColor || AIRLINE_COLORS[flight.airlineCode] || '#0052cc',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               color: '#fff',
-              fontWeight: 800,
+              fontWeight: 900,
               fontSize: 15,
+              letterSpacing: 0.5,
               boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
               flexShrink: 0
             }}>
-              {flight.airlineCode}
+              {flight.airlineCode || 'SM'}
             </div>
           )}
           <div>
@@ -243,43 +256,74 @@ export default function FlightCard({ flight, isCheapest, isFastest, currency, on
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 12,
+          flexWrap: 'wrap',
+          gap: 10,
           borderLeft: '1px solid var(--card-border, rgba(255, 255, 255, 0.08))',
           paddingLeft: 16
         }}>
-          <div>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, whiteSpace: 'nowrap' }}>
               {t('flights.perTraveler', 'Per Traveler')}
             </div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-main)', letterSpacing: -0.5 }}>
+            <div style={{ fontSize: 21, fontWeight: 800, color: 'var(--text-main)', letterSpacing: -0.5, whiteSpace: 'nowrap' }}>
               {currencySymbol}{convertPrice(flight.basePrice).toLocaleString()}
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelectFlight(flight);
-            }}
-            className="btn-primary"
-            style={{
-              minHeight: 44,
-              padding: '10px 18px',
-              fontSize: 14,
-              fontWeight: 700,
-              flex: '1 1 auto',
-              maxWidth: 220,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              cursor: 'pointer'
-            }}
-          >
-            <span>{t('flights.selectSeats', 'Select Seats')}</span>
-            <ArrowRight size={15} />
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            {onLockFare && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onLockFare(flight);
+                }}
+                title="Hold this exact fare for 24 hours with a ₹499 refundable lock"
+                style={{
+                  minHeight: 42,
+                  padding: '9px 12px',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  borderRadius: 10,
+                  background: 'rgba(245, 175, 25, 0.14)',
+                  border: '1px solid rgba(245, 175, 25, 0.45)',
+                  color: '#fbbf24',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                <Lock size={13} /> Lock 24h ({currencySymbol}{convertPrice(499)})
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectFlight(flight);
+              }}
+              className="btn-primary"
+              style={{
+                minHeight: 42,
+                padding: '10px 14px',
+                fontSize: 13,
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                flexShrink: 0
+              }}
+            >
+              <span>{t('flights.selectSeats', 'Select Seats')}</span>
+              <ArrowRight size={15} />
+            </button>
+          </div>
         </div>
       </div>
     </div>

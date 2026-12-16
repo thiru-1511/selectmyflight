@@ -3,9 +3,11 @@ package com.selectmyflight.controller;
 import com.selectmyflight.model.Booking;
 import com.selectmyflight.model.Flight;
 import com.selectmyflight.model.User;
+import com.selectmyflight.model.WhatsAppChatLog;
 import com.selectmyflight.repository.BookingRepository;
 import com.selectmyflight.repository.FlightRepository;
 import com.selectmyflight.repository.UserRepository;
+import com.selectmyflight.repository.WhatsAppChatLogRepository;
 import com.selectmyflight.service.BookingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +32,9 @@ public class AdminController {
 
     @Autowired
     private BookingService bookingService;
+
+    @Autowired
+    private WhatsAppChatLogRepository whatsAppChatLogRepository;
 
     // 1. Executive Analytics & KPI Metrics
     @GetMapping("/stats")
@@ -151,5 +156,36 @@ public class AdminController {
     @GetMapping("/users")
     public ResponseEntity<List<User>> getAllUsers() {
         return ResponseEntity.ok(userRepository.findAll());
+    }
+
+    // 9. WhatsApp Customer Chats & Bot Conversation Logs
+    @GetMapping("/whatsapp-chats")
+    public ResponseEntity<Map<String, Object>> getWhatsAppChats() {
+        List<WhatsAppChatLog> logs = whatsAppChatLogRepository.findAllByOrderByCreatedAtDesc();
+        Map<String, Map<String, Object>> customerMap = new LinkedHashMap<>();
+
+        for (WhatsAppChatLog log : logs) {
+            String phone = log.getPhoneNumber();
+            Map<String, Object> summary = customerMap.get(phone);
+            if (summary == null) {
+                summary = new LinkedHashMap<>();
+                summary.put("phoneNumber", phone);
+                summary.put("customerName", log.getCustomerName());
+                summary.put("messageCount", 1);
+                summary.put("lastMessage", log.getCustomerMessage());
+                summary.put("lastDeliveryStatus", log.getDeliveryStatus());
+                summary.put("lastActiveAt", log.getCreatedAt());
+                customerMap.put(phone, summary);
+            } else {
+                summary.put("messageCount", ((Number) summary.get("messageCount")).intValue() + 1);
+            }
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("totalCustomers", customerMap.size());
+        result.put("totalMessages", logs.size());
+        result.put("customers", new ArrayList<>(customerMap.values()));
+        result.put("logs", logs);
+        return ResponseEntity.ok(result);
     }
 }

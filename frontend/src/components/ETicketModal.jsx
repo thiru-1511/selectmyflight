@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { X, CheckCircle2, Download, Printer, FileText, QrCode, Plane, ShieldCheck, User, Users } from 'lucide-react';
+import { X, CheckCircle2, Download, Printer, FileText, QrCode, Plane, ShieldCheck, User, Users, MessageSquare } from 'lucide-react';
 import { GPayLogo, PhonePeLogo, PaytmLogo, UpiLogo, RazorpayLogo, VisaLogo, MastercardLogo, RupayLogo } from './PaymentLogos';
 import { INITIAL_FLIGHTS } from '../data/mockFlights';
+import { api } from '../services/api';
 
 export default function ETicketModal({ booking, currency, onClose, onViewMyTrips }) {
   const [showInvoice, setShowInvoice] = useState(Boolean(booking?.initialShowInvoice));
   const [activePassengerIdx, setActivePassengerIdx] = useState(0);
+  const [waSentStatus, setWaSentStatus] = useState(null);
 
   if (!booking) return null;
 
@@ -298,8 +300,13 @@ export default function ETicketModal({ booking, currency, onClose, onViewMyTrips
                 <div>
                   <div style={{ color: 'var(--text-muted, #475569)' }}>Billed To:</div>
                   <div style={{ fontWeight: 700, color: 'var(--text-main, #0f172a)' }}>{safePassengers.map(p => `${p.title} ${p.firstName} ${p.lastName} (Seat ${p.seatNumber})`).join(', ')}</div>
-                  <div style={{ color: 'var(--text-muted, #475569)' }}>{booking.contactEmail || localStorage.getItem('smf_verified_email') || 'thiru1511@gmail.com'}</div>
+                  <div style={{ color: 'var(--text-muted, #475569)' }}>{booking.contactEmail || localStorage.getItem('smf_verified_email') || 'guest@selectmyflight.com'}</div>
                   <div style={{ color: 'var(--text-muted, #475569)' }}>{booking.contactPhone || '+91 98765 43210'}</div>
+                  {(booking.companyName || booking.companyGstin) && (
+                    <div style={{ marginTop: 4, fontSize: 11, fontWeight: 700, color: '#0284c7' }}>
+                      Corp: {booking.companyName || 'Corporate Travel'} {booking.companyGstin ? `• GSTIN: ${booking.companyGstin}` : ''}
+                    </div>
+                  )}
                 </div>
                 <div>
                   <div style={{ color: 'var(--text-muted, #475569)' }}>Payment Reference:</div>
@@ -353,9 +360,45 @@ export default function ETicketModal({ booking, currency, onClose, onViewMyTrips
           )}
 
           {/* Action Buttons */}
-          <div className="eticket-footer-btns" style={{ display: 'flex', gap: 10, marginTop: 20 }}>
+          {waSentStatus && (
+            <div style={{ marginTop: 12, padding: '8px 12px', borderRadius: 8, background: 'rgba(37, 211, 102, 0.14)', border: '1px solid rgba(37, 211, 102, 0.4)', color: '#4ade80', fontSize: 12, fontWeight: 700 }}>
+              {waSentStatus}
+            </div>
+          )}
+          <div className="eticket-footer-btns" style={{ display: 'flex', gap: 10, marginTop: 20, flexWrap: 'wrap' }}>
             <button onClick={handlePrint} className="btn-primary" style={{ flex: 1, padding: '12px', fontSize: 13 }}>
               <Printer size={15} /> {showInvoice ? 'Print / Download Tax Invoice' : `Print / Download Boarding Pass (${activePassenger.firstName} - ${activePassenger.seatNumber})`}
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const phone = (booking.contactPhone || '918248197160').replace(/\D/g, '') || '918248197160';
+                const res = await api.sendWhatsAppFlightReminder({
+                  phone,
+                  pnr: pnr || 'SMF901',
+                  flightNumber: flight.flightNumber,
+                  route: `${flight.originCode} ➔ ${flight.destinationCode}`,
+                  gate: gate || 'T3-B14',
+                  terminal: terminal || 'T3',
+                  seat: activePassenger.seatNumber || '01A'
+                });
+                setWaSentStatus(res.sent ? `📲 Boarding Pass & Gate Reminder sent to +${phone} on WhatsApp!` : '📲 Reminder queued (verify phone in Meta Sandbox if testing).');
+              }}
+              style={{
+                background: 'rgba(37, 211, 102, 0.16)',
+                border: '1px solid #25D366',
+                color: '#4ade80',
+                padding: '12px 16px',
+                borderRadius: 10,
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6
+              }}
+            >
+              <MessageSquare size={15} /> Send to WhatsApp
             </button>
             <button onClick={onViewMyTrips} className="btn-secondary" style={{ flex: 1, padding: '12px', fontSize: 13, justifyContent: 'center' }}>
               <Plane size={15} /> View in My Trips

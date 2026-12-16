@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plane, Luggage, AlertTriangle, FileText, Ban, RefreshCw, Receipt, Building2, Sparkles, Sliders } from 'lucide-react';
+import { Plane, Luggage, AlertTriangle, FileText, Ban, RefreshCw, Receipt, Building2, Sparkles, Sliders, MessageSquare, Lock } from 'lucide-react';
 import { api } from '../services/api';
 import { INITIAL_FLIGHTS } from '../data/mockFlights';
 import HotelManageModal from './HotelManageModal';
@@ -16,6 +16,7 @@ export default function MyTripsDashboard({ bookings, currency, onRefreshBookings
   const [cancelModalData, setCancelModalData] = useState(null);
   const [selectedHotelBookingForManage, setSelectedHotelBookingForManage] = useState(null);
   const [heroSceneIdx, setHeroSceneIdx] = useState(0);
+  const [waNotice, setWaNotice] = useState(null);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -152,6 +153,12 @@ export default function MyTripsDashboard({ bookings, currency, onRefreshBookings
       </div>
 
       {/* Trips Grid */}
+      {waNotice && (
+        <div style={{ marginBottom: 16, padding: '10px 16px', borderRadius: 10, background: 'rgba(37, 211, 102, 0.14)', border: '1px solid rgba(37, 211, 102, 0.45)', color: '#4ade80', fontSize: 13, fontWeight: 700, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>{waNotice}</span>
+          <button type="button" onClick={() => setWaNotice(null)} style={{ background: 'none', border: 'none', color: '#cbd5e1', cursor: 'pointer', fontWeight: 800 }}>✕</button>
+        </div>
+      )}
       {displayedTrips.length === 0 ? (
         <div className="glass-card" style={{ padding: '60px 24px', textAlign: 'center' }}>
           <Luggage size={54} color="#64748b" style={{ margin: '0 auto 16px auto' }} />
@@ -246,6 +253,21 @@ export default function MyTripsDashboard({ bookings, currency, onRefreshBookings
                       }}>
                         🔴 CANCELLED
                       </span>
+                    ) : trip.status === 'FARE_LOCKED' ? (
+                      <span style={{
+                        background: 'rgba(245, 175, 25, 0.16)',
+                        color: '#fbbf24',
+                        border: '1px solid rgba(245, 175, 25, 0.45)',
+                        padding: '4px 12px',
+                        borderRadius: 20,
+                        fontSize: 12,
+                        fontWeight: 700,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 6
+                      }}>
+                        <Lock size={12} /> FARE LOCKED (24H HOLD)
+                      </span>
                     ) : (
                       <span style={{
                         background: 'rgba(0, 230, 118, 0.15)',
@@ -313,7 +335,7 @@ export default function MyTripsDashboard({ bookings, currency, onRefreshBookings
                       {trip.passengers && trip.passengers.length > 1 ? `Travelers (${trip.passengers.length})` : 'Traveler'}
                     </div>
                     <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-main, #0f172a)', marginTop: 2 }}>
-                      {trip.primaryGuestName || trip.passengerName || (passenger.firstName ? (trip.passengers && trip.passengers.length > 1 ? `${passenger.firstName} ${passenger.lastName} (+${trip.passengers.length - 1} pax)` : `${passenger.firstName} ${passenger.lastName}`) : (localStorage.getItem('smf_verified_name') || 'Thiru'))}
+                      {trip.primaryGuestName || trip.passengerName || (passenger.firstName ? (trip.passengers && trip.passengers.length > 1 ? `${passenger.firstName} ${passenger.lastName} (+${trip.passengers.length - 1} pax)` : `${passenger.firstName} ${passenger.lastName}`) : (localStorage.getItem('smf_verified_name') || 'Traveler'))}
                     </div>
                     <div style={{ fontSize: 12, color: '#f5af19', fontWeight: 600 }}>
                       {isHotel ? 'Instant Voucher Issued' : isTransit ? `Status: Confirmed` : isBundle ? 'Package Locked' : `Seat: ${trip.passengers && trip.passengers.length > 1 ? trip.passengers.map(p => p.seatNumber).join(', ') : (passenger.seatNumber || '01A')}`}
@@ -347,6 +369,42 @@ export default function MyTripsDashboard({ bookings, currency, onRefreshBookings
                           style={{ padding: '8px 14px', fontSize: 12 }}
                         >
                           <FileText size={14} /> View E-Ticket
+                        </button>
+                      )}
+
+                      {!isHotel && !isTransit && !isBundle && trip.status !== 'CANCELLED' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const phone = (trip.contactPhone || '918248197160').replace(/\D/g, '') || '918248197160';
+                            const res = await api.sendWhatsAppFlightReminder({
+                              phone,
+                              pnr: trip.pnr || 'SMF901',
+                              flightNumber: flight.flightNumber,
+                              route: `${flight.originCode} ➔ ${flight.destinationCode}`,
+                              gate: trip.gate || 'T3-B14',
+                              terminal: trip.terminal || 'T3',
+                              seat: passenger.seatNumber || '01A'
+                            });
+                            setWaNotice(res.sent
+                              ? `📲 24h Check-In & Gate Reminder sent to +${phone} on WhatsApp for PNR ${trip.pnr}!`
+                              : `📲 Reminder queued for PNR ${trip.pnr} (ensure +${phone} is verified in Meta Sandbox).`);
+                          }}
+                          style={{
+                            background: 'rgba(37, 211, 102, 0.15)',
+                            color: '#4ade80',
+                            border: '1px solid rgba(37, 211, 102, 0.35)',
+                            padding: '8px 12px',
+                            borderRadius: 8,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6
+                          }}
+                        >
+                          <MessageSquare size={14} /> WhatsApp Reminder
                         </button>
                       )}
 

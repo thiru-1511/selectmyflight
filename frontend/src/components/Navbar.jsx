@@ -21,7 +21,8 @@ import {
   Palmtree,
   FileCheck2,
   FileText,
-  Shield
+  Shield,
+  Wallet
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -48,6 +49,7 @@ export default function Navbar({
   onOpenAuth,
   onOpenAdmin,
   onOpenProfile,
+  onOpenWallet,
   onLogout
 }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -459,13 +461,41 @@ export default function Navbar({
             )}
           </button>
 
+          {/* Quick SMF Wallet Pill */}
+          {onOpenWallet && (
+            <button
+              type="button"
+              onClick={onOpenWallet}
+              title="Open SMF Wallet, Loyalty Miles & Co-Travelers"
+              style={{
+                background: 'rgba(0, 230, 118, 0.14)',
+                color: '#00e676',
+                border: '1px solid rgba(0, 230, 118, 0.4)',
+                padding: '4px 9px',
+                borderRadius: 16,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 5,
+                height: 30,
+                fontSize: 11.5,
+                fontWeight: 800,
+                flexShrink: 0,
+                whiteSpace: 'nowrap'
+              }}
+            >
+              <Wallet size={13} color="#00e676" />
+              <span>Wallet</span>
+            </button>
+          )}
+
           {/* User Account / Profile Button */}
           <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
             <button 
               type="button"
               onClick={currentUser ? onOpenProfile : onOpenAuth}
               className="navbar-user-profile-btn"
-              title={currentUser ? `Logged in as ${currentUser.name || 'Thiru'} (${currentUser.email || ''}) - Click to view profile` : 'Sign In or Create Account'}
+              title={currentUser ? `Logged in as ${currentUser.name || 'Traveler'} (${currentUser.email || ''}) - Click to view profile` : 'Sign In or Create Account'}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -504,7 +534,7 @@ export default function Navbar({
                       letterSpacing: -0.2
                     }}
                   >
-                    {currentUser.name ? currentUser.name.split(' ')[0] : 'Thiru'}
+                    {currentUser.name ? currentUser.name.split(' ')[0] : 'Traveler'}
                   </span>
                   <ChevronDown size={11} style={{ opacity: 0.65 }} />
                 </>

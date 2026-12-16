@@ -1,6 +1,7 @@
 package com.selectmyflight.service;
 
 import com.selectmyflight.model.Booking;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +30,9 @@ public class MessageService {
 
     @Value("${fast2sms.api.key:}")
     private String fast2smsApiKey;
+
+    @Autowired(required = false)
+    private MetaWhatsAppService metaWhatsAppService;
 
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
@@ -122,7 +126,7 @@ public class MessageService {
      * Sends rich booking confirmation and digital boarding pass link via WhatsApp.
      */
     public void sendBookingWhatsApp(String phoneNumber, Booking booking) {
-        if (phoneNumber == null || phoneNumber.isBlank()) return;
+        if (phoneNumber == null || phoneNumber.isBlank() || booking == null) return;
 
         String pnr = booking.getPnr() != null ? booking.getPnr() : "SMF-CONFIRMED";
         String flightNum = booking.getFlightNumber() != null ? booking.getFlightNumber() : "SMF-101";
@@ -148,6 +152,11 @@ public class MessageService {
             
             _Need assistance? Reply 'HELP' to chat with SkyGenie AI._
             """.formatted(pnr, flightNum, origin, dest, seat, gate, price, pnr);
+
+        if (metaWhatsAppService != null && metaWhatsAppService.isConfigured()) {
+            metaWhatsAppService.sendTextMessage(phoneNumber, waMessage);
+            return;
+        }
 
         dispatchTwilioMessage(phoneNumber, fromWhatsAppNumber, waMessage, true);
     }

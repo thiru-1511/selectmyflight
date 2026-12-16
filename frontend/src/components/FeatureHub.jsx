@@ -13,11 +13,13 @@ export default function FeatureHub({ onSelectFeature, activeFeatureId }) {
   const categories = ['All', 'Holidays', 'Visas', 'Real-Time', 'Booking', 'AI Concierge', 'Savings', 'Experience', 'Assurance'];
 
   const filteredFeatures = FEATURES_LIST.filter(f => {
-    const matchesCat = selectedCategory === 'All' || f.category === selectedCategory || (selectedCategory === 'Real-Time' && ['status', 'refund', 'map'].includes(f.id));
-    const matchesQuery = filterQuery === '' || 
+    const hasSearch = filterQuery.trim() !== '';
+    const matchesCat = hasSearch || selectedCategory === 'All' || f.category === selectedCategory || (selectedCategory === 'Real-Time' && ['status', 'refund', 'map'].includes(f.id));
+    const matchesQuery = !hasSearch || 
       f.title.toLowerCase().includes(filterQuery.toLowerCase()) || 
       f.description.toLowerCase().includes(filterQuery.toLowerCase()) ||
-      f.badge.toLowerCase().includes(filterQuery.toLowerCase());
+      f.badge.toLowerCase().includes(filterQuery.toLowerCase()) ||
+      f.category.toLowerCase().includes(filterQuery.toLowerCase());
     return matchesCat && matchesQuery;
   });
 
@@ -282,6 +284,28 @@ export default function FeatureHub({ onSelectFeature, activeFeatureId }) {
             </div>
           );
         })}
+        {filteredFeatures.length === 0 && (
+          <div style={{
+            gridColumn: '1 / -1',
+            padding: '28px 18px',
+            textAlign: 'center',
+            borderRadius: 14,
+            border: '1px dashed var(--card-border, rgba(255,255,255,0.18))',
+            background: 'var(--card-subtle-bg, rgba(255,255,255,0.03))'
+          }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-main)' }}>
+              No features match &ldquo;{filterQuery}&rdquo;
+            </div>
+            <button
+              type="button"
+              onClick={() => { setFilterQuery(''); setSelectedCategory('All'); }}
+              className="btn-secondary"
+              style={{ marginTop: 10, padding: '6px 14px', fontSize: 12 }}
+            >
+              Show All Features
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );
