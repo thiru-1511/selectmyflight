@@ -14,8 +14,12 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 @RestController
@@ -35,6 +39,16 @@ public class WhatsAppWebhookController {
     private MetaWhatsAppService metaWhatsAppService;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    // Prevent Meta webhook retries or echoes from triggering duplicate / unexpected replies
+    private final Set<String> processedMessageIds = Collections.synchronizedSet(
+            Collections.newSetFromMap(new LinkedHashMap<String, Boolean>(2048, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+                    return size() > 2000;
+                }
+            })
+    );
 
     /**
      * 1. Meta Webhook Verification Handshake (GET /api/whatsapp/webhook)
@@ -83,13 +97,29 @@ public class WhatsAppWebhookController {
                         if (!messages.isArray() || messages.isEmpty()) continue;
 
                         JsonNode contacts = value.path("contacts");
+                        String businessPhone = value.path("metadata").path("display_phone_number").asText("").replaceAll("\\D", "");
+                        long nowSeconds = Instant.now().getEpochSecond();
 
                         for (JsonNode msg : messages) {
                             String fromPhone = msg.path("from").asText("");
+                            String fromDigits = fromPhone.replaceAll("\\D", "");
                             String messageId = msg.path("id").asText("");
                             String msgType = msg.path("type").asText("");
+                            long msgTimestamp = msg.path("timestamp").asLong(0L);
                             String textBody = extractMessageText(msg, msgType);
                             String senderName = resolveContactName(contacts, fromPhone);
+
+                            if (!businessPhone.isBlank() && businessPhone.equals(fromDigits)) {
+                                continue;
+                            }
+                            if (msgTimestamp > 0 && (nowSeconds - msgTimestamp) > 180) {
+                                System.out.println("⏭️ [Meta WhatsApp Webhook] Ignored stale retried message (" + (nowSeconds - msgTimestamp) + "s old) id=" + messageId);
+                                continue;
+                            }
+                            if (!messageId.isBlank() && !processedMessageIds.add(messageId)) {
+                                System.out.println("⏭️ [Meta WhatsApp Webhook] Ignored duplicate messageId=" + messageId);
+                                continue;
+                            }
 
                             if (!fromPhone.isBlank() && !textBody.isBlank()) {
                                 final String finalName = senderName;
