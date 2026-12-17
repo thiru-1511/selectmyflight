@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    {
+      "source": "/chat",
+      "destination": "https://api.whatsapp.com/send?phone=919176598883&text=Hello%2C%20can%20I%20get%20more%20information%20about%20SelectMyFlight?",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
