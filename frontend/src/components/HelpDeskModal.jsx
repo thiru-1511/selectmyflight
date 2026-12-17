@@ -421,7 +421,7 @@ export default function HelpDeskModal({ isOpen, onClose, onOpenAiChat }) {
                         <Phone size={13} /> {b.phone}
                       </a>
                       <a
-                        href={`https://wa.me/${b.whatsapp.replace(/[^0-9]/g, '')}`}
+                        href={`https://wa.me/919176598883?text=${encodeURIComponent('Hello, can I get more information about SelectMyFlight?')}`}
                         target="_blank"
                         rel="noreferrer"
                         style={{

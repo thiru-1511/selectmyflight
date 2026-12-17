@@ -183,11 +183,14 @@ public class WhatsAppBotService {
         }
         String activeLang = userLanguages.getOrDefault(phoneKey, "EN");
 
-        // 1. Welcome / Main Menu / All Features / Return to Main Page
+        // 1. Welcome / Main Menu / All Features / Pre-filled Info Inquiries / Return to Main Page
         if (lower.isBlank()
                 || lower.matches("^(h+i+|h+e+l+o+|hey+|hola|namaste)$")
                 || lower.equals("start") || lower.equals("menu") || lower.equals("main menu")
                 || lower.equals("help") || lower.equals("home")
+                || lower.contains("more information") || lower.contains("more info")
+                || lower.contains("get started")
+                || lower.matches("^(hi|hello|hey)[,!.\\s]+(can i|i need|i want|please|tell me|selectmyflight).*")
                 || lower.contains("return main") || lower.contains("main page")
                 || lower.contains("return home") || lower.contains("all features")) {
             if (lower.equals("namaste")) {
