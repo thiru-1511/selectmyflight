@@ -58,7 +58,7 @@ export const api = {
       if (cabinClass) query.append('cabinClass', cabinClass);
       if (sortBy) query.append('sortBy', sortBy);
 
-      const res = await fetch(`${API_BASE_URL}/flights?${query.toString()}`, { signal: AbortSignal.timeout(2500) });
+      const res = await fetch(`${API_BASE_URL}/flights?${query.toString()}`, { signal: AbortSignal.timeout(12000) });
       if (res.ok) {
         const data = await res.json();
         if (data && data.length > 0) {
