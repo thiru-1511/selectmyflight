@@ -181,7 +181,16 @@ export const duffelService = {
    * @param {string} offerId
    */
   async getSeatMaps(offerId) {
-    if (!offerId) return null;
+    const res = await this.getSeatMapsWithStatus(offerId);
+    return res.maps;
+  },
+
+  /**
+   * Fetch live aircraft seat map with diagnostic status when a carrier does not return a map
+   * @param {string} offerId
+   */
+  async getSeatMapsWithStatus(offerId) {
+    if (!offerId) return { maps: null, reason: 'Missing offer ID.' };
     try {
       const backendUrl = `${API_BASE_URL}/duffel/seat-maps?offerId=${encodeURIComponent(offerId)}`;
       let response = await fetch(backendUrl, {
@@ -198,12 +207,19 @@ export const duffelService = {
           signal: AbortSignal.timeout(8000)
         });
       }
-      if (!response.ok) return null;
-      const json = await response.json();
-      return json?.data || null;
+      const json = await response.json().catch(() => null);
+      if (!response.ok) {
+        const msg = json?.errors?.[0]?.message || json?.error || `Seat map unavailable (${response.status}).`;
+        return { maps: null, reason: msg };
+      }
+      const maps = Array.isArray(json?.data) && json.data.length > 0 ? json.data : null;
+      return {
+        maps,
+        reason: maps ? null : 'Carrier did not publish a live seat map for this fare.'
+      };
     } catch (err) {
       console.warn('Duffel live seat map fetch notice:', err.message);
-      return null;
+      return { maps: null, reason: 'Could not reach airline GDS seat map service.' };
     }
   }
 };

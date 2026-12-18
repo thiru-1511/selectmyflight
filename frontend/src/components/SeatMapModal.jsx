@@ -37,6 +37,7 @@ export default function SeatMapModal({
   // Duffel Live Seat Map state
   const [liveSeatMapLoading, setLiveSeatMapLoading] = useState(false);
   const [liveSeatMap, setLiveSeatMap] = useState(null);
+  const [liveSeatMapReason, setLiveSeatMapReason] = useState(null);
   const [logoError, setLogoError] = useState(false);
   const hasValidLogoUrl = typeof activeFlight?.airlineLogo === 'string' && /^(https?:\/\/|\/)/i.test(activeFlight.airlineLogo);
 
@@ -58,27 +59,31 @@ export default function SeatMapModal({
 
       sections.forEach((sec) => {
         const els = Array.isArray(sec.elements) ? sec.elements : [];
-        const seatEls = els.filter(el => el?.type === 'seat' && el?.designator);
-        if (seatEls.length > 0) {
-          const mapped = seatEls.map((el) => {
-            const code = String(el.designator).trim();
-            if (!rowLabel) {
-              const numMatch = code.match(/^(\d+)/);
-              if (numMatch) rowLabel = numMatch[1];
-            }
-            const services = Array.isArray(el.available_services) ? el.available_services : [];
-            const isBooked = services.length === 0;
-            let priceInr = 0;
-            if (!isBooked && services[0]?.total_amount != null) {
-              const rawAmt = parseFloat(services[0].total_amount) || 0;
-              const curr = services[0].total_currency || 'USD';
-              priceInr = Math.round(rawAmt * (RATES_TO_INR[curr] || 86.5));
-            }
-            const seatClass = priceInr >= 2000 ? 'Extra Legroom / Preferred' : priceInr > 0 ? 'Preferred Seat' : 'Standard Seat';
-            seatMetaMap[code] = { isBooked, priceInr, seatClass };
-            if (!isBooked) availableSeats.push(code);
-            return { code, isBooked, priceInr, seatClass };
-          });
+        const hasSeat = els.some(el => el?.type === 'seat' && el?.designator);
+        if (hasSeat) {
+          const mapped = els
+            .filter(el => (el?.type === 'seat' && el?.designator) || el?.type === 'empty')
+            .map((el) => {
+              if (el.type === 'empty') return { isEmpty: true };
+              const code = String(el.designator).trim();
+              if (!rowLabel) {
+                const numMatch = code.match(/^(\d+)/);
+                if (numMatch) rowLabel = numMatch[1];
+              }
+              const services = Array.isArray(el.available_services) ? el.available_services : [];
+              const isBooked = services.length === 0;
+              let priceInr = 0;
+              if (!isBooked && services[0]?.total_amount != null) {
+                const rawAmt = parseFloat(services[0].total_amount) || 0;
+                const curr = services[0].total_currency || 'USD';
+                priceInr = Math.round(rawAmt * (RATES_TO_INR[curr] || 86.5));
+              }
+              const tier = priceInr >= 2000 ? 'premium' : priceInr > 0 ? 'legroom' : 'standard';
+              const seatClass = tier === 'premium' ? 'Preferred / Front' : tier === 'legroom' ? 'Extra Legroom / Paid' : 'Standard Seat';
+              seatMetaMap[code] = { isBooked, priceInr, seatClass, tier };
+              if (!isBooked) availableSeats.push(code);
+              return { code, isBooked, priceInr, seatClass, tier };
+            });
           rowSections.push(mapped);
         }
       });
@@ -94,7 +99,9 @@ export default function SeatMapModal({
 
     if (parsedRows.length === 0) return null;
     return {
+      isLive: true,
       cabinClassName: cabin.cabin_class || activeFlight?.cabinClass || 'Economy',
+      configLabel: `${parsedRows.length}-Row Live Airline Map`,
       rows: parsedRows,
       seatMetaMap,
       availableSeats
@@ -105,65 +112,186 @@ export default function SeatMapModal({
     let active = true;
     if (activeFlight?.isLiveDuffel && activeFlight?.duffelOfferId) {
       setLiveSeatMapLoading(true);
-      duffelService.getSeatMaps(activeFlight.duffelOfferId).then((maps) => {
+      setLiveSeatMapReason(null);
+      duffelService.getSeatMapsWithStatus(activeFlight.duffelOfferId).then(({ maps, reason }) => {
         if (active) {
           if (maps && maps.length > 0) {
             setLiveSeatMap(maps[0]);
+            setLiveSeatMapReason(null);
           } else {
             setLiveSeatMap(null);
+            setLiveSeatMapReason(reason || 'Airline did not publish a pre-booking seat map for this fare.');
           }
           setLiveSeatMapLoading(false);
         }
       }).catch(() => {
         if (active) {
           setLiveSeatMap(null);
+          setLiveSeatMapReason('Could not reach airline GDS seat map service.');
           setLiveSeatMapLoading(false);
         }
       });
     } else {
       setLiveSeatMap(null);
+      setLiveSeatMapReason(null);
     }
     return () => { active = false; };
   }, [activeFlight?.duffelOfferId, activeFlight?.isLiveDuffel]);
 
   // Cabin Models for Switcher
-  const currentAircraft = activeFlight?.aircraftModel || 'Boeing 787-9 Dreamliner';
+  const currentAircraft = activeFlight?.aircraftModel || 'Airbus A320neo';
   const AIRCRAFT_MODELS = [
-    { name: currentAircraft, rows: [1, 2, 3, 4, 5, 6, 7, 8], layout: 'Aircraft Standard Cabin' },
-    { name: 'Boeing 787-9 Dreamliner', rows: [1, 2, 3, 4, 5, 6, 7, 8], layout: '3-3-3 Config' },
-    { name: 'Airbus A350-900 XWB', rows: [1, 2, 3, 4, 5, 6, 7, 8], layout: 'Quiet Luxury Cabin' },
-    { name: 'Airbus A321neo', rows: [1, 2, 3, 4, 5, 6, 7, 8], layout: 'Single Aisle Express' }
+    { name: currentAircraft },
+    { name: 'Airbus A320neo' },
+    { name: 'Airbus A321neo' },
+    { name: 'Boeing 737 MAX 8' },
+    { name: 'Boeing 787-9 Dreamliner' },
+    { name: 'Airbus A350-900 XWB' }
   ].filter((v, i, a) => a.findIndex(t => t.name === v.name) === i);
 
-  const rows = [1, 2, 3, 4, 5, 6, 7, 8];
-  const leftCols = ['A', 'B', 'C'];
-  const rightCols = ['D', 'E', 'F'];
-  const bookedSeats = ['01B', '02D', '04C', '06E', '07A'];
+  // Build exact aircraft-specific standard cabin layout when live GDS map is unavailable
+  const standardCabinData = React.useMemo(() => {
+    const model = String(activeFlight?.aircraftModel || 'Airbus A320neo').toLowerCase();
+    const cabin = String(activeFlight?.cabinClass || 'Economy').toLowerCase();
+    const isBusinessCabin = cabin.includes('business') || cabin.includes('first');
+    const isWidebody = /787|777|a350|a330|a380/.test(model);
+    const isRegional = /atr|q400|dhc|crj|e175|e190/.test(model);
+    const isA321 = /a321/.test(model);
 
-  // Default available seats sequence for auto-assignment
-  const defaultAvailableSeats = liveCabinData?.availableSeats?.length > 0
-    ? liveCabinData.availableSeats
-    : ['01A', '01C', '02A', '02C', '03A', '03B', '04A', '04B', '05A', '05B'];
+    let totalRows = 29;
+    let sectionCols = [['A', 'B', 'C'], ['D', 'E', 'F']];
+    let exitRows = [12, 13];
+    let configLabel = '3-3 Single Aisle (29 Rows)';
+
+    if (isBusinessCabin) {
+      totalRows = isWidebody ? 8 : 4;
+      sectionCols = isWidebody ? [['A'], ['D', 'G'], ['K']] : [['A', 'C'], ['D', 'F']];
+      exitRows = [];
+      configLabel = isWidebody ? '1-2-1 Business Suites (8 Rows)' : '2-2 Business Cabin (4 Rows)';
+    } else if (isWidebody) {
+      totalRows = 32;
+      sectionCols = [['A', 'B', 'C'], ['D', 'E', 'G'], ['H', 'J', 'K']];
+      exitRows = [14, 24];
+      configLabel = '3-3-3 Widebody (32 Rows)';
+    } else if (isRegional) {
+      totalRows = 18;
+      sectionCols = [['A', 'C'], ['D', 'F']];
+      exitRows = [9];
+      configLabel = '2-2 Regional Turboprop (18 Rows)';
+    } else if (isA321) {
+      totalRows = 36;
+      sectionCols = [['A', 'B', 'C'], ['D', 'E', 'F']];
+      exitRows = [11, 24];
+      configLabel = '3-3 Narrowbody (36 Rows)';
+    }
+
+    const seedText = `${activeFlight?.flightNumber || 'SM'}_${activeFlight?.originCode || 'DEL'}_${activeFlight?.destinationCode || 'BOM'}`;
+    let seed = 0;
+    for (let i = 0; i < seedText.length; i++) seed = (seed * 31 + seedText.charCodeAt(i)) % 997;
+
+    const seatMetaMap = {};
+    const availableSeats = [];
+    const parsedRows = [];
+
+    for (let r = 1; r <= totalRows; r++) {
+      const isFrontRow = r === 1;
+      const isExit = exitRows.includes(r);
+      const isPreferred = !isBusinessCabin && r >= 2 && r <= 5;
+
+      const rowSections = sectionCols.map((cols) =>
+        cols.map((col, cIdx) => {
+          const code = `${r}${col}`;
+          const hash = (seed + r * 17 + col.charCodeAt(0) * 13 + cIdx * 7) % 19;
+          const isBooked = hash === 2 || hash === 9 || hash === 15;
+          let priceInr = 0;
+          let tier = 'standard';
+          let seatClass = 'Economy Standard';
+
+          if (isBusinessCabin) {
+            tier = 'premium';
+            priceInr = 0;
+            seatClass = 'Business Class';
+          } else if (isFrontRow || isExit) {
+            tier = 'legroom';
+            priceInr = 600;
+            seatClass = isExit ? 'Exit Row Extra Legroom' : 'Front Row Extra Legroom';
+          } else if (isPreferred) {
+            tier = 'premium';
+            priceInr = 350;
+            seatClass = 'Preferred Forward Seat';
+          } else if (col === 'A' || col === 'F' || col === 'K') {
+            tier = 'standard';
+            priceInr = 150;
+            seatClass = 'Window Seat';
+          }
+
+          seatMetaMap[code] = { isBooked, priceInr, seatClass, tier };
+          if (!isBooked) availableSeats.push(code);
+          return { code, isBooked, priceInr, seatClass, tier };
+        })
+      );
+
+      parsedRows.push({
+        key: `std_row_${r}`,
+        rowLabel: String(r),
+        isExitRow: isExit,
+        sections: rowSections
+      });
+    }
+
+    return {
+      isLive: false,
+      isWidebody: isWidebody && !isBusinessCabin,
+      cabinClassName: activeFlight?.cabinClass || 'Economy',
+      configLabel,
+      rows: parsedRows,
+      seatMetaMap,
+      availableSeats
+    };
+  }, [activeFlight?.aircraftModel, activeFlight?.cabinClass, activeFlight?.flightNumber, activeFlight?.originCode, activeFlight?.destinationCode]);
+
+  const activeCabin = liveCabinData || standardCabinData;
+  const defaultAvailableSeats = activeCabin.availableSeats;
+
+  // Dynamic Quick Pick presets derived from the active seat map
+  const quickPickPresets = React.useMemo(() => {
+    const findPair = (filterFn) => {
+      for (const row of activeCabin.rows) {
+        for (const sec of row.sections) {
+          const valid = sec.filter(s => !s.isEmpty && !s.isBooked && filterFn(s));
+          if (valid.length >= 2) return [valid[0].code, valid[1].code];
+        }
+      }
+      return null;
+    };
+    const findTrio = () => {
+      for (const row of activeCabin.rows) {
+        for (const sec of row.sections) {
+          const valid = sec.filter(s => !s.isEmpty && !s.isBooked);
+          if (valid.length >= 3) return [valid[0].code, valid[1].code, valid[2].code];
+        }
+      }
+      return activeCabin.availableSeats.slice(0, 3);
+    };
+    const preferredPair = findPair(s => s.tier === 'premium') || activeCabin.availableSeats.slice(0, 2);
+    const legroomPair = findPair(s => s.tier === 'legroom') || findPair(() => true) || activeCabin.availableSeats.slice(2, 4);
+    const familyTrio = findTrio();
+    return { preferredPair, legroomPair, familyTrio };
+  }, [activeCabin]);
 
   // Multi-seat state: array of seat codes matching passengerCount
   const [selectedSeats, setSelectedSeats] = useState(() => {
-    const initialSeats = [];
-    let count = Math.max(1, Math.min(6, initialPassengerCount || 1));
-    for (let i = 0; i < defaultAvailableSeats.length && initialSeats.length < count; i++) {
-      if (!bookedSeats.includes(defaultAvailableSeats[i])) {
-        initialSeats.push(defaultAvailableSeats[i]);
-      }
-    }
-    return initialSeats;
+    const count = Math.max(1, Math.min(6, initialPassengerCount || 1));
+    return defaultAvailableSeats.slice(0, count);
   });
 
-  // Sync default selected seats when live Duffel seat map arrives
+  // Sync default selected seats when active cabin (live GDS map or aircraft switch) changes
   useEffect(() => {
-    if (liveCabinData?.availableSeats?.length > 0) {
-      setSelectedSeats(liveCabinData.availableSeats.slice(0, passengerCount));
+    if (defaultAvailableSeats.length > 0) {
+      setSelectedSeats(defaultAvailableSeats.slice(0, passengerCount));
       setActivePassengerIndex(0);
     }
-  }, [liveCabinData]);
+  }, [liveCabinData, activeFlight?.aircraftModel, activeFlight?.cabinClass]);
 
   const [selectedMeal, setSelectedMeal] = useState(ADDONS[0].name);
   const [selectedBaggage, setSelectedBaggage] = useState(0); // 0, 5, 10
@@ -178,7 +306,7 @@ export default function SeatMapModal({
       // Find extra available seats
       const updated = [...selectedSeats];
       for (const seat of defaultAvailableSeats) {
-        const isSeatOccupied = liveCabinData ? !!liveCabinData.seatMetaMap[seat]?.isBooked : bookedSeats.includes(seat);
+        const isSeatOccupied = !!activeCabin.seatMetaMap[seat]?.isBooked;
         if (!isSeatOccupied && !updated.includes(seat)) {
           updated.push(seat);
           if (updated.length === count) break;
@@ -193,41 +321,19 @@ export default function SeatMapModal({
     }
   };
 
-  const getSeatPrice = (row, col) => {
-    if (row <= 2) return 2500; // Business
-    if (row === 3) return 600;  // Extra Legroom
-    if (col === 'A' || col === 'F') return 250; // Window
-    return 0; // Standard
-  };
-
-  const getSeatClass = (row) => {
-    if (row <= 2) return 'Business Class';
-    if (row === 3) return 'Extra Legroom';
-    return 'Economy Class';
-  };
-
   const getSeatPriceByCode = (seatCode) => {
     if (!seatCode) return 0;
-    if (liveCabinData?.seatMetaMap?.[seatCode]) {
-      return liveCabinData.seatMetaMap[seatCode].priceInr || 0;
-    }
-    const match = String(seatCode).match(/^(\d+)([A-Z]+)$/i);
-    if (!match) return 0;
-    return getSeatPrice(parseInt(match[1], 10), match[2].toUpperCase());
+    return activeCabin.seatMetaMap?.[seatCode]?.priceInr || 0;
   };
 
   const getSeatClassByCode = (seatCode) => {
-    if (!seatCode) return 'Economy Class';
-    if (liveCabinData?.seatMetaMap?.[seatCode]) {
-      return liveCabinData.seatMetaMap[seatCode].seatClass;
-    }
-    const match = String(seatCode).match(/^(\d+)/);
-    return getSeatClass(match ? parseInt(match[1], 10) : 5);
+    if (!seatCode) return activeCabin.cabinClassName || 'Economy Class';
+    return activeCabin.seatMetaMap?.[seatCode]?.seatClass || 'Standard Seat';
   };
 
   // Handle seat click on the aircraft map
   const handleSeatClick = (seatCode) => {
-    const isOccupied = liveCabinData ? !!liveCabinData.seatMetaMap?.[seatCode]?.isBooked : bookedSeats.includes(seatCode);
+    const isOccupied = !!activeCabin.seatMetaMap?.[seatCode]?.isBooked;
     if (isOccupied) return;
     
     const existingIndex = selectedSeats.indexOf(seatCode);
@@ -257,12 +363,12 @@ export default function SeatMapModal({
 
   // Quick Pick preset group handler
   const handleQuickPickGroup = (presetSeats) => {
-    const availablePresets = liveCabinData
-      ? presetSeats.filter(s => liveCabinData.seatMetaMap[s] && !liveCabinData.seatMetaMap[s].isBooked)
-      : presetSeats.filter(s => !bookedSeats.includes(s));
+    const availablePresets = (presetSeats || []).filter(
+      s => activeCabin.seatMetaMap[s] && !activeCabin.seatMetaMap[s].isBooked
+    );
     const chosen = availablePresets.length > 0
       ? availablePresets
-      : (liveCabinData ? liveCabinData.availableSeats.slice(0, presetSeats.length) : []);
+      : activeCabin.availableSeats.slice(0, Math.max(2, presetSeats?.length || 2));
     if (chosen.length === 0) return;
     setPassengerCount(chosen.length);
     setSelectedSeats(chosen);
@@ -423,11 +529,11 @@ export default function SeatMapModal({
                 <h3 style={{ fontSize: 'clamp(16px, 2.5vw, 21px)', fontWeight: 900, color: 'var(--text-main, #0f172a)', margin: 0 }}>
                   💺 {activeFlight?.airlineName || 'Airline'} {t('seatmap.title', 'Seat Selection')}
                 </h3>
-                {activeFlight?.isLiveDuffel && (
+                {liveCabinData ? (
                   <span style={{
-                    background: 'linear-gradient(135deg, rgba(0, 210, 255, 0.25), rgba(58, 123, 213, 0.25))',
-                    color: '#00d2ff',
-                    border: '1px solid rgba(0, 210, 255, 0.45)',
+                    background: 'linear-gradient(135deg, rgba(0, 230, 118, 0.2), rgba(0, 210, 255, 0.2))',
+                    color: '#00e676',
+                    border: '1px solid rgba(0, 230, 118, 0.45)',
                     fontSize: 10,
                     fontWeight: 800,
                     padding: '2px 8px',
@@ -438,7 +544,22 @@ export default function SeatMapModal({
                   }}>
                     ⚡ LIVE GDS SEAT MAP
                   </span>
-                )}
+                ) : activeFlight?.isLiveDuffel && !liveSeatMapLoading ? (
+                  <span style={{
+                    background: 'rgba(245, 175, 25, 0.16)',
+                    color: '#f5af19',
+                    border: '1px solid rgba(245, 175, 25, 0.4)',
+                    fontSize: 10,
+                    fontWeight: 800,
+                    padding: '2px 8px',
+                    borderRadius: 12,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4
+                  }}>
+                    ✈ STANDARD CABIN LAYOUT
+                  </span>
+                ) : null}
                 {isPreviewMode && (
                   <span style={{
                     background: 'rgba(0, 210, 255, 0.15)',
@@ -615,9 +736,9 @@ export default function SeatMapModal({
             <span style={{ fontSize: 11, color: 'var(--text-muted, #94a3b8)', fontWeight: 700, flexShrink: 0 }}>Quick Pick:</span>
             <button
               type="button"
-              onClick={() => handleQuickPickGroup(['01A', '01C'])}
+              onClick={() => handleQuickPickGroup(quickPickPresets.preferredPair)}
               style={{
-                background: selectedSeats.includes('01A') && selectedSeats.includes('01C') ? 'rgba(245, 175, 25, 0.3)' : 'rgba(245, 175, 25, 0.1)',
+                background: quickPickPresets.preferredPair.length >= 2 && quickPickPresets.preferredPair.every(s => selectedSeats.includes(s)) ? 'rgba(245, 175, 25, 0.3)' : 'rgba(245, 175, 25, 0.1)',
                 border: '1px solid #f5af19',
                 color: '#f5af19',
                 padding: '3px 8px',
@@ -629,13 +750,13 @@ export default function SeatMapModal({
                 flexShrink: 0
               }}
             >
-              👑 2 Business (01A, 01C)
+              👑 2 Front ({quickPickPresets.preferredPair.join(', ') || '2'})
             </button>
             <button
               type="button"
-              onClick={() => handleQuickPickGroup(['03A', '03B'])}
+              onClick={() => handleQuickPickGroup(quickPickPresets.legroomPair)}
               style={{
-                background: selectedSeats.includes('03A') && selectedSeats.includes('03B') ? 'rgba(0, 210, 255, 0.3)' : 'rgba(0, 210, 255, 0.1)',
+                background: quickPickPresets.legroomPair.length >= 2 && quickPickPresets.legroomPair.every(s => selectedSeats.includes(s)) ? 'rgba(0, 210, 255, 0.3)' : 'rgba(0, 210, 255, 0.1)',
                 border: '1px solid var(--accent-cyan, #00d2ff)',
                 color: 'var(--accent-cyan, #00d2ff)',
                 padding: '3px 8px',
@@ -647,13 +768,13 @@ export default function SeatMapModal({
                 flexShrink: 0
               }}
             >
-              🚀 2 Legroom (03A, 03B)
+              🚀 2 Legroom ({quickPickPresets.legroomPair.join(', ') || '2'})
             </button>
             <button
               type="button"
-              onClick={() => handleQuickPickGroup(['04A', '04B', '04D'])}
+              onClick={() => handleQuickPickGroup(quickPickPresets.familyTrio)}
               style={{
-                background: selectedSeats.includes('04A') && selectedSeats.includes('04B') && selectedSeats.includes('04D') ? 'rgba(0, 230, 118, 0.3)' : 'rgba(255, 255, 255, 0.06)',
+                background: quickPickPresets.familyTrio.length >= 3 && quickPickPresets.familyTrio.every(s => selectedSeats.includes(s)) ? 'rgba(0, 230, 118, 0.3)' : 'rgba(255, 255, 255, 0.06)',
                 border: '1px solid #00e676',
                 color: '#00e676',
                 padding: '3px 8px',
@@ -665,7 +786,7 @@ export default function SeatMapModal({
                 flexShrink: 0
               }}
             >
-              👨‍👩‍👦 3 Family (Row 4)
+              👨‍👩‍👦 3 Family ({quickPickPresets.familyTrio.join(', ') || '3'})
             </button>
           </div>
 
@@ -673,8 +794,11 @@ export default function SeatMapModal({
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
             <Plane size={13} color="var(--accent-cyan, #00d2ff)" />
             <select
-              value={activeFlight?.aircraftModel || 'Boeing 787-9 Dreamliner'}
-              onChange={(e) => setActiveFlight(prev => ({ ...prev, aircraftModel: e.target.value }))}
+              value={activeFlight?.aircraftModel || 'Airbus A320neo'}
+              onChange={(e) => {
+                setLiveSeatMap(null);
+                setActiveFlight(prev => ({ ...prev, aircraftModel: e.target.value }));
+              }}
               style={{
                 background: 'var(--modal-bg, #111a33)',
                 border: '1px solid var(--accent-cyan, rgba(0, 210, 255, 0.3))',
@@ -722,15 +846,43 @@ export default function SeatMapModal({
                 <span>Checking real-time seat inventory with {activeFlight?.airlineName || 'airline'} GDS...</span>
               </div>
             )}
+            {!liveSeatMapLoading && activeFlight?.isLiveDuffel && !liveCabinData && liveSeatMapReason && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 8,
+                background: 'rgba(245, 175, 25, 0.1)',
+                border: '1px solid rgba(245, 175, 25, 0.35)',
+                borderRadius: 8,
+                padding: '8px 12px',
+                marginBottom: 12,
+                fontSize: 11.5,
+                color: '#fbbf24',
+                lineHeight: 1.4
+              }}>
+                <span>ℹ️</span>
+                <span>
+                  <strong>{activeFlight?.airlineName || 'Carrier'} GDS notice:</strong> {liveSeatMapReason} Showing the <strong>{activeFlight?.aircraftModel || 'Aircraft'}</strong> ({activeCabin.configLabel}) layout below.
+                </span>
+              </div>
+            )}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
               <div>
                 <h4 style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-main, #0f172a)', margin: 0, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  <span>Interactive 3D Aircraft Cabin Map</span>
-                  {liveCabinData && (
-                    <span style={{ fontSize: 10.5, fontWeight: 800, color: '#00e676', background: 'rgba(0, 230, 118, 0.14)', border: '1px solid rgba(0, 230, 118, 0.35)', padding: '2px 7px', borderRadius: 10 }}>
-                      ✓ {liveCabinData.availableSeats.length} Live Seats ({liveCabinData.rows.length} Rows)
-                    </span>
-                  )}
+                  <span>Interactive Aircraft Cabin Map</span>
+                  <span style={{
+                    fontSize: 10.5,
+                    fontWeight: 800,
+                    color: liveCabinData ? '#00e676' : '#38bdf8',
+                    background: liveCabinData ? 'rgba(0, 230, 118, 0.14)' : 'rgba(56, 189, 248, 0.12)',
+                    border: liveCabinData ? '1px solid rgba(0, 230, 118, 0.35)' : '1px solid rgba(56, 189, 248, 0.35)',
+                    padding: '2px 7px',
+                    borderRadius: 10
+                  }}>
+                    {liveCabinData
+                      ? `✓ ${activeCabin.availableSeats.length} Live Seats (${activeCabin.rows.length} Rows)`
+                      : activeCabin.configLabel}
+                  </span>
                 </h4>
                 <div style={{ fontSize: 11, color: 'var(--text-muted, #475569)', marginTop: 2 }}>
                   Assigning for: <strong style={{ color: PASSENGER_COLORS[activePassengerIndex % PASSENGER_COLORS.length].border }}>Passenger {activePassengerIndex + 1} ({PASSENGER_COLORS[activePassengerIndex % PASSENGER_COLORS.length].badge})</strong>
@@ -753,11 +905,11 @@ export default function SeatMapModal({
             <div style={{ display: 'flex', gap: 10, marginBottom: 14, fontSize: 11, color: '#cbd5e1', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 12, height: 12, borderRadius: 3, background: '#f5af19', display: 'inline-block' }} />
-                <span>Business (+{currencySymbol}{convertPrice(2500)})</span>
+                <span>{liveCabinData ? 'Preferred / Paid' : activeCabin.cabinClassName.toLowerCase().includes('business') ? 'Business Suite' : `Preferred Front (+${currencySymbol}${convertPrice(350)})`}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 12, height: 12, borderRadius: 3, background: '#00d2ff', display: 'inline-block' }} />
-                <span>Legroom (+{currencySymbol}{convertPrice(600)})</span>
+                <span>{liveCabinData ? 'Paid Seat' : `Exit / Legroom (+${currencySymbol}${convertPrice(600)})`}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 12, height: 12, borderRadius: 3, background: 'rgba(255,255,255,0.18)', display: 'inline-block' }} />
@@ -797,20 +949,35 @@ export default function SeatMapModal({
               </div>
 
               {/* Rows Container */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 220, alignItems: 'center', maxHeight: liveCabinData ? 380 : 'none', overflowY: liveCabinData ? 'auto' : 'visible', paddingRight: liveCabinData ? 4 : 0 }}>
-                {liveCabinData ? (
-                  liveCabinData.rows.map((liveRow) => (
-                    <div key={liveRow.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'clamp(6px, 1.5vw, 12px)', width: '100%' }}>
-                      <div style={{ minWidth: 22, textAlign: 'right', fontSize: 10.5, color: 'var(--accent-cyan, #00d2ff)', fontWeight: 800 }}>
-                        {liveRow.rowLabel}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: activeCabin.isWidebody ? 310 : 230, alignItems: 'center', maxHeight: 390, overflowY: 'auto', paddingRight: 4 }}>
+                {activeCabin.rows.map((cabinRow) => (
+                  <React.Fragment key={cabinRow.key}>
+                    {cabinRow.isExitRow && (
+                      <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', fontSize: 9, fontWeight: 800, color: '#00d2ff', letterSpacing: 1, padding: '2px 8px', background: 'rgba(0, 210, 255, 0.08)', borderRadius: 4 }}>
+                        <span>◀ EXIT</span>
+                        <span>EXTRA LEGROOM ROW {cabinRow.rowLabel}</span>
+                        <span>EXIT ▶</span>
                       </div>
-                      {liveRow.sections.map((secSeats, sIdx) => (
-                        <React.Fragment key={`${liveRow.key}_sec_${sIdx}`}>
+                    )}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: activeCabin.isWidebody ? 'clamp(3px, 1vw, 7px)' : 'clamp(6px, 1.5vw, 12px)', width: '100%' }}>
+                      <div style={{ minWidth: 22, textAlign: 'right', fontSize: 10.5, color: 'var(--accent-cyan, #00d2ff)', fontWeight: 800 }}>
+                        {cabinRow.rowLabel}
+                      </div>
+                      {cabinRow.sections.map((secSeats, sIdx) => (
+                        <React.Fragment key={`${cabinRow.key}_sec_${sIdx}`}>
                           {sIdx > 0 && (
-                            <div style={{ width: 'clamp(8px, 2vw, 14px)', textAlign: 'center', fontSize: 9, color: '#64748b' }}>|</div>
+                            <div style={{ width: activeCabin.isWidebody ? 6 : 'clamp(8px, 2vw, 14px)', textAlign: 'center', fontSize: 9, color: '#64748b' }}>|</div>
                           )}
-                          <div style={{ display: 'flex', gap: 'clamp(3px, 1vw, 5px)' }}>
-                            {secSeats.map((s) => {
+                          <div style={{ display: 'flex', gap: activeCabin.isWidebody ? 2 : 'clamp(3px, 1vw, 5px)' }}>
+                            {secSeats.map((s, seatIdx) => {
+                              if (s.isEmpty) {
+                                return (
+                                  <div
+                                    key={`${cabinRow.key}_empty_${sIdx}_${seatIdx}`}
+                                    style={{ width: activeCabin.isWidebody ? 'clamp(22px, 5vw, 28px)' : 'clamp(30px, 7.2vw, 36px)', height: 1 }}
+                                  />
+                                );
+                              }
                               const seatPassengerIndex = selectedSeats.indexOf(s.code);
                               const isSelected = seatPassengerIndex !== -1;
                               const passengerColor = isSelected ? PASSENGER_COLORS[seatPassengerIndex % PASSENGER_COLORS.length] : null;
@@ -822,10 +989,10 @@ export default function SeatMapModal({
                               } else if (isSelected) {
                                 bgColor = passengerColor.border;
                                 borderColor = '#ffffff';
-                              } else if (s.priceInr >= 2000) {
+                              } else if (s.tier === 'premium') {
                                 bgColor = 'rgba(245, 175, 25, 0.22)';
                                 borderColor = 'rgba(245, 175, 25, 0.6)';
-                              } else if (s.priceInr > 0) {
+                              } else if (s.tier === 'legroom') {
                                 bgColor = 'rgba(0, 210, 255, 0.2)';
                                 borderColor = 'rgba(0, 210, 255, 0.5)';
                               }
@@ -836,16 +1003,16 @@ export default function SeatMapModal({
                                   type="button"
                                   disabled={s.isBooked}
                                   onClick={() => handleSeatClick(s.code)}
-                                  title={s.isBooked ? `${s.code} (Occupied / Unavailable)` : isSelected ? `${s.code} (Passenger ${seatPassengerIndex + 1})` : `${s.code} - ${s.seatClass} (${s.priceInr > 0 ? `+${currencySymbol}${convertPrice(s.priceInr)}` : 'Free'})`}
+                                  title={s.isBooked ? `${s.code} (Occupied)` : isSelected ? `${s.code} (Passenger ${seatPassengerIndex + 1})` : `${s.code} - ${s.seatClass} (${s.priceInr > 0 ? `+${currencySymbol}${convertPrice(s.priceInr)}` : 'Included'})`}
                                   className="cabin-seat-btn"
                                   style={{
-                                    width: 'clamp(30px, 7.2vw, 36px)',
-                                    height: 'clamp(30px, 7.2vw, 36px)',
+                                    width: activeCabin.isWidebody ? 'clamp(22px, 5vw, 28px)' : 'clamp(30px, 7.2vw, 36px)',
+                                    height: activeCabin.isWidebody ? 'clamp(24px, 5.2vw, 30px)' : 'clamp(30px, 7.2vw, 36px)',
                                     borderRadius: 6,
                                     background: bgColor,
                                     border: isSelected ? `2px solid ${passengerColor.border}` : `1px solid ${borderColor}`,
                                     color: isSelected ? '#000' : s.isBooked ? '#475569' : '#fff',
-                                    fontSize: 'clamp(8.5px, 2vw, 10px)',
+                                    fontSize: activeCabin.isWidebody ? '8px' : 'clamp(8.5px, 2vw, 10px)',
                                     fontWeight: 900,
                                     cursor: s.isBooked ? 'not-allowed' : 'pointer',
                                     transition: 'all 0.15s ease',
@@ -869,150 +1036,8 @@ export default function SeatMapModal({
                         </React.Fragment>
                       ))}
                     </div>
-                  ))
-                ) : (
-                  rows.map((rowNum) => {
-                  const isBusiness = rowNum <= 2;
-                  const isExtraLegroom = rowNum === 3;
-
-                  return (
-                    <div key={rowNum} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'clamp(3px, 1vw, 6px)', width: '100%' }}>
-                      {/* Left 3 Seats (A, B, C) */}
-                      <div style={{ display: 'flex', gap: 'clamp(3px, 1vw, 6px)' }}>
-                        {leftCols.map((col) => {
-                          const seatCode = `${rowNum < 10 ? '0' + rowNum : rowNum}${col}`;
-                          const isBooked = bookedSeats.includes(seatCode);
-                          const seatPassengerIndex = selectedSeats.indexOf(seatCode);
-                          const isSelected = seatPassengerIndex !== -1;
-                          const passengerColor = isSelected ? PASSENGER_COLORS[seatPassengerIndex % PASSENGER_COLORS.length] : null;
-
-                          let bgColor = 'rgba(255, 255, 255, 0.1)';
-                          let borderColor = 'rgba(255, 255, 255, 0.2)';
-                          if (isBooked) {
-                            bgColor = '#1e293b';
-                            borderColor = '#334155';
-                          } else if (isSelected) {
-                            bgColor = passengerColor.border;
-                            borderColor = '#ffffff';
-                          } else if (isBusiness) {
-                            bgColor = 'rgba(245, 175, 25, 0.22)';
-                            borderColor = 'rgba(245, 175, 25, 0.6)';
-                          } else if (isExtraLegroom) {
-                            bgColor = 'rgba(0, 210, 255, 0.2)';
-                            borderColor = 'rgba(0, 210, 255, 0.5)';
-                          }
-
-                          return (
-                            <button
-                              key={seatCode}
-                              type="button"
-                              disabled={isBooked}
-                              onClick={() => handleSeatClick(seatCode)}
-                              title={isBooked ? `${seatCode} (Occupied)` : isSelected ? `${seatCode} (Passenger ${seatPassengerIndex + 1})` : `${seatCode} - ${getSeatClass(rowNum)} (+${currencySymbol}${convertPrice(getSeatPrice(rowNum, col))})`}
-                              className="cabin-seat-btn"
-                              style={{
-                                width: 'clamp(32px, 7.8vw, 38px)',
-                                height: 'clamp(32px, 7.8vw, 38px)',
-                                borderRadius: 6,
-                                background: bgColor,
-                                border: isSelected ? `2px solid ${passengerColor.border}` : `1px solid ${borderColor}`,
-                                color: isSelected ? '#000' : isBooked ? '#475569' : '#fff',
-                                fontSize: 'clamp(9px, 2.2vw, 10.5px)',
-                                fontWeight: 900,
-                                cursor: isBooked ? 'not-allowed' : 'pointer',
-                                transition: 'all 0.15s ease',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                position: 'relative',
-                                boxShadow: isSelected ? `0 0 10px ${passengerColor.border}` : 'none',
-                                padding: 0
-                              }}
-                            >
-                              <span>{seatCode}</span>
-                              {isSelected ? (
-                                <span style={{ fontSize: 8, fontWeight: 900, background: '#000', color: passengerColor.border, padding: '0 2px', borderRadius: 2, marginTop: 1, lineHeight: 1 }}>
-                                  {passengerColor.badge}
-                                </span>
-                              ) : null}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Aisle */}
-                      <div style={{ width: 'clamp(14px, 3.5vw, 20px)', textAlign: 'center', fontSize: 'clamp(9.5px, 2.2vw, 11px)', color: 'var(--accent-cyan, #00d2ff)', fontWeight: 800 }}>
-                        {rowNum}
-                      </div>
-
-                      {/* Right 3 Seats (D, E, F) */}
-                      <div style={{ display: 'flex', gap: 'clamp(3px, 1vw, 6px)' }}>
-                        {rightCols.map((col) => {
-                          const seatCode = `${rowNum < 10 ? '0' + rowNum : rowNum}${col}`;
-                          const isBooked = bookedSeats.includes(seatCode);
-                          const seatPassengerIndex = selectedSeats.indexOf(seatCode);
-                          const isSelected = seatPassengerIndex !== -1;
-                          const passengerColor = isSelected ? PASSENGER_COLORS[seatPassengerIndex % PASSENGER_COLORS.length] : null;
-
-                          let bgColor = 'rgba(255, 255, 255, 0.1)';
-                          let borderColor = 'rgba(255, 255, 255, 0.2)';
-                          if (isBooked) {
-                            bgColor = '#1e293b';
-                            borderColor = '#334155';
-                          } else if (isSelected) {
-                            bgColor = passengerColor.border;
-                            borderColor = '#ffffff';
-                          } else if (isBusiness) {
-                            bgColor = 'rgba(245, 175, 25, 0.22)';
-                            borderColor = 'rgba(245, 175, 25, 0.6)';
-                          } else if (isExtraLegroom) {
-                            bgColor = 'rgba(0, 210, 255, 0.2)';
-                            borderColor = 'rgba(0, 210, 255, 0.5)';
-                          }
-
-                          return (
-                            <button
-                              key={seatCode}
-                              type="button"
-                              disabled={isBooked}
-                              onClick={() => handleSeatClick(seatCode)}
-                              title={isBooked ? `${seatCode} (Occupied)` : isSelected ? `${seatCode} (Passenger ${seatPassengerIndex + 1})` : `${seatCode} - ${getSeatClass(rowNum)} (+${currencySymbol}${convertPrice(getSeatPrice(rowNum, col))})`}
-                              className="cabin-seat-btn"
-                              style={{
-                                width: 'clamp(32px, 7.8vw, 38px)',
-                                height: 'clamp(32px, 7.8vw, 38px)',
-                                borderRadius: 6,
-                                background: bgColor,
-                                border: isSelected ? `2px solid ${passengerColor.border}` : `1px solid ${borderColor}`,
-                                color: isSelected ? '#000' : isBooked ? '#475569' : '#fff',
-                                fontSize: 'clamp(9px, 2.2vw, 10.5px)',
-                                fontWeight: 900,
-                                cursor: isBooked ? 'not-allowed' : 'pointer',
-                                transition: 'all 0.15s ease',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                position: 'relative',
-                                boxShadow: isSelected ? `0 0 10px ${passengerColor.border}` : 'none',
-                                padding: 0
-                              }}
-                            >
-                              <span>{seatCode}</span>
-                              {isSelected ? (
-                                <span style={{ fontSize: 8, fontWeight: 900, background: '#000', color: passengerColor.border, padding: '0 2px', borderRadius: 2, marginTop: 1, lineHeight: 1 }}>
-                                  {passengerColor.badge}
-                                </span>
-                              ) : null}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })
-                )}
+                  </React.Fragment>
+                ))}
               </div>
 
               <div style={{
