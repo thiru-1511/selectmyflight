@@ -131,21 +131,35 @@ export default function AdminDashboard({ currentUser, onExitToPortal, onLogout }
   const [whatsappLogs, setWhatsappLogs] = useState([]);
   const [selectedWhatsAppPhone, setSelectedWhatsAppPhone] = useState('ALL');
   const [whatsappLoading, setWhatsappLoading] = useState(false);
+  const [whatsappError, setWhatsappError] = useState(null);
 
   const fetchWhatsAppChats = async () => {
     setWhatsappLoading(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/admin/whatsapp-chats`, { signal: AbortSignal.timeout(4000) });
-      const data = await res.json();
-      if (data) {
-        setWhatsappCustomers(Array.isArray(data.customers) ? data.customers : []);
-        setWhatsappLogs(Array.isArray(data.logs) ? data.logs : []);
-      }
-    } catch {
-      // ignore if offline
-    } finally {
-      setWhatsappLoading(false);
+    setWhatsappError(null);
+    const urls = [`${API_BASE_URL}/admin/whatsapp-chats`];
+    if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && !urls[0].includes('onrender.com')) {
+      urls.push('https://selectmyflight-1.onrender.com/api/admin/whatsapp-chats');
     }
+    let loaded = false;
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(25000) });
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (data && (Array.isArray(data.customers) || Array.isArray(data.logs))) {
+          setWhatsappCustomers(Array.isArray(data.customers) ? data.customers : []);
+          setWhatsappLogs(Array.isArray(data.logs) ? data.logs : []);
+          loaded = true;
+          break;
+        }
+      } catch {
+        // try next fallback URL
+      }
+    }
+    if (!loaded) {
+      setWhatsappError('Could not reach backend within 25s (server may be waking up). Click Refresh Chats to try again.');
+    }
+    setWhatsappLoading(false);
   };
 
   // Auto-sync logged in user from localStorage into the Admin Customer Directory
@@ -183,7 +197,7 @@ export default function AdminDashboard({ currentUser, onExitToPortal, onLogout }
     }
 
     // Fetch real registered users from backend API if online
-    fetch(`${API_BASE_URL}/admin/users`, { signal: AbortSignal.timeout(2000) })
+    fetch(`${API_BASE_URL}/admin/users`, { signal: AbortSignal.timeout(15000) })
       .then(res => res.json())
       .then(dbUsers => {
         if (Array.isArray(dbUsers) && dbUsers.length > 0) {
@@ -219,7 +233,7 @@ export default function AdminDashboard({ currentUser, onExitToPortal, onLogout }
       .catch(() => {});
 
     // Fetch real customer bookings from backend API if online
-    fetch(`${API_BASE_URL}/admin/bookings`, { signal: AbortSignal.timeout(2000) })
+    fetch(`${API_BASE_URL}/admin/bookings`, { signal: AbortSignal.timeout(15000) })
       .then(res => res.json())
       .then(dbBookings => {
         if (Array.isArray(dbBookings) && dbBookings.length > 0) {
@@ -231,6 +245,12 @@ export default function AdminDashboard({ currentUser, onExitToPortal, onLogout }
 
     fetchWhatsAppChats();
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'whatsapp') {
+      fetchWhatsAppChats();
+    }
+  }, [activeTab]);
 
   // Real-time synchronization: listen for new logins, registrations, and bookings from all windows/tabs
   useEffect(() => {
@@ -1404,6 +1424,12 @@ export default function AdminDashboard({ currentUser, onExitToPortal, onLogout }
               </div>
             </div>
 
+            {whatsappError && (
+              <div style={{ padding: '10px 14px', borderRadius: 10, background: 'rgba(239, 68, 68, 0.14)', border: '1px solid rgba(239, 68, 68, 0.4)', color: '#fca5a5', fontSize: 12, fontWeight: 700 }}>
+                ⚠️ {whatsappError}
+              </div>
+            )}
+
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 18 }}>
               {/* Left: Customers who chatted on WhatsApp */}
               <div className="glass-card" style={{ padding: 16, borderRadius: 14, maxHeight: 540, overflowY: 'auto' }}>
@@ -1431,7 +1457,7 @@ export default function AdminDashboard({ currentUser, onExitToPortal, onLogout }
                 </button>
                 {whatsappCustomers.length === 0 ? (
                   <div style={{ fontSize: 12, color: '#94a3b8', padding: '14px 6px' }}>
-                    No WhatsApp chats recorded yet. Send a message on WhatsApp and click Refresh Chats.
+                    {whatsappLoading ? 'Loading customer chats from cloud server...' : 'No WhatsApp chats recorded yet. Send a message on WhatsApp and click Refresh Chats.'}
                   </div>
                 ) : (
                   whatsappCustomers.map((cust) => {
