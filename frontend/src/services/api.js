@@ -2,11 +2,16 @@
 import { INITIAL_FLIGHTS, INITIAL_BOOKINGS } from '../data/mockFlights';
 import { HOLIDAY_PACKAGES } from '../data/mockPackages';
 
-const defaultApiBase = (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1')
+const rawEnvBase = (import.meta.env?.VITE_API_BASE_URL || '').trim();
+const isBrowserNonLocal = typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1';
+// On hosted domains (e.g. selectmyflight.vercel.app), always route via same-origin /api rewrite
+// unless an explicit non-legacy URL is needed; prevents stale Vercel VITE_API_BASE_URL overrides.
+const useSameOriginProxy = isBrowserNonLocal && (!rawEnvBase || rawEnvBase.includes('localhost') || rawEnvBase.includes('selectmyflight.onrender.com'));
+const defaultApiBase = isBrowserNonLocal
   ? `${window.location.origin}/api`
   : 'http://localhost:8080/api';
 
-export const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || defaultApiBase).replace(/\/+$/, '');
+export const API_BASE_URL = (useSameOriginProxy ? `${window.location.origin}/api` : (rawEnvBase || defaultApiBase)).replace(/\/+$/, '');
 
 const loadLocalBookings = () => {
   const saved = localStorage.getItem('smf_bookings');

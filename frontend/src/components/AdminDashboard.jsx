@@ -136,30 +136,21 @@ export default function AdminDashboard({ currentUser, onExitToPortal, onLogout }
   const fetchWhatsAppChats = async () => {
     setWhatsappLoading(true);
     setWhatsappError(null);
-    const urls = [`${API_BASE_URL}/admin/whatsapp-chats`];
-    if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && !urls[0].includes('onrender.com')) {
-      urls.push('https://selectmyflight-1.onrender.com/api/admin/whatsapp-chats');
-    }
-    let loaded = false;
-    for (const url of urls) {
-      try {
-        const res = await fetch(url, { signal: AbortSignal.timeout(25000) });
-        if (!res.ok) continue;
-        const data = await res.json();
-        if (data && (Array.isArray(data.customers) || Array.isArray(data.logs))) {
-          setWhatsappCustomers(Array.isArray(data.customers) ? data.customers : []);
-          setWhatsappLogs(Array.isArray(data.logs) ? data.logs : []);
-          loaded = true;
-          break;
-        }
-      } catch {
-        // try next fallback URL
+    try {
+      const res = await fetch(`${API_BASE_URL}/admin/whatsapp-chats`, { signal: AbortSignal.timeout(25000) });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
       }
+      const data = await res.json();
+      if (data && (Array.isArray(data.customers) || Array.isArray(data.logs))) {
+        setWhatsappCustomers(Array.isArray(data.customers) ? data.customers : []);
+        setWhatsappLogs(Array.isArray(data.logs) ? data.logs : []);
+      }
+    } catch {
+      setWhatsappError('Could not load WhatsApp chats within 25s (server may be waking up). Click Refresh Chats to try again.');
+    } finally {
+      setWhatsappLoading(false);
     }
-    if (!loaded) {
-      setWhatsappError('Could not reach backend within 25s (server may be waking up). Click Refresh Chats to try again.');
-    }
-    setWhatsappLoading(false);
   };
 
   // Auto-sync logged in user from localStorage into the Admin Customer Directory
