@@ -1,5 +1,6 @@
 // Duffel Global NDC & GDS Airline Service
 // Connects to 300+ Airlines (Emirates, Qatar, Air India, British Airways, etc.)
+import { API_BASE_URL } from './api';
 
 const DUFFEL_TOKEN = import.meta.env?.VITE_DUFFEL_TOKEN || '';
 
@@ -79,21 +80,32 @@ export const duffelService = {
     };
 
     try {
-      // In Vite dev, call the configured dev proxy to bypass CORS cleanly.
-      // If deployed or in backend proxy, fallback to direct Duffel endpoint
-      const url = '/duffel-api/air/offer_requests?return_offers=true';
-
-      const response = await fetch(url, {
+      // Primary: secure Spring Boot backend proxy (works on Vercel + Render without exposing token)
+      const backendUrl = `${API_BASE_URL}/duffel/offer-requests`;
+      let response = await fetch(backendUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${DUFFEL_TOKEN}`,
-          'Duffel-Version': 'v2',
           'Accept': 'application/json'
         },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(10000)
+        signal: AbortSignal.timeout(20000)
       });
+
+      // Fallback for Vite local dev proxy when backend DUFFEL_API_TOKEN isn't set
+      if (!response.ok && typeof window !== 'undefined' && window.location.hostname === 'localhost' && DUFFEL_TOKEN) {
+        response = await fetch('/duffel-api/air/offer_requests?return_offers=true', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${DUFFEL_TOKEN}`,
+            'Duffel-Version': 'v2',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(12000)
+        });
+      }
 
       if (!response.ok) {
         console.warn('Duffel API returned status:', response.status);
@@ -171,15 +183,21 @@ export const duffelService = {
   async getSeatMaps(offerId) {
     if (!offerId) return null;
     try {
-      const url = `/duffel-api/air/seat_maps?offer_id=${encodeURIComponent(offerId)}`;
-      const response = await fetch(url, {
-        headers: {
-          'Authorization': `Bearer ${DUFFEL_TOKEN}`,
-          'Duffel-Version': 'v2',
-          'Accept': 'application/json'
-        },
-        signal: AbortSignal.timeout(8000)
+      const backendUrl = `${API_BASE_URL}/duffel/seat-maps?offerId=${encodeURIComponent(offerId)}`;
+      let response = await fetch(backendUrl, {
+        headers: { 'Accept': 'application/json' },
+        signal: AbortSignal.timeout(12000)
       });
+      if (!response.ok && typeof window !== 'undefined' && window.location.hostname === 'localhost' && DUFFEL_TOKEN) {
+        response = await fetch(`/duffel-api/air/seat_maps?offer_id=${encodeURIComponent(offerId)}`, {
+          headers: {
+            'Authorization': `Bearer ${DUFFEL_TOKEN}`,
+            'Duffel-Version': 'v2',
+            'Accept': 'application/json'
+          },
+          signal: AbortSignal.timeout(8000)
+        });
+      }
       if (!response.ok) return null;
       const json = await response.json();
       return json?.data || null;
